@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Forecasting how fast a new AI gadget would sell | George Kanaroglou</title>
-<meta name="description" content="A forecast of how sales would build year by year, what it means for production, and the launch price.">
+<title>Bass model example: forecasting an AI gadget’s sales | George Kanaroglou</title>
+<meta name="description" content="A worked Bass model example: how sales of a new AI gadget would build year by year, what it means for production, and the launch price.">
 <meta name="theme-color" content="#F5F5F2">
 <meta name="color-scheme" content="light">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="George Kanaroglou">
-<meta property="og:title" content="Forecasting how fast a new AI gadget would sell | George Kanaroglou">
-<meta property="og:description" content="A forecast of how sales would build year by year, what it means for production, and the launch price.">
+<meta property="og:title" content="Bass model example: forecasting an AI gadget’s sales | George Kanaroglou">
+<meta property="og:description" content="A worked Bass model example: how sales of a new AI gadget would build year by year, what it means for production, and the launch price.">
 <meta property="og:url" content="https://georgekanaroglou.com/work/halo.html">
 <meta property="og:image" content="https://georgekanaroglou.com/og-card.png">
 <meta property="og:image:width" content="1200">
@@ -565,6 +565,13 @@
   .post-refs h2, .post-more h2 { font-size: 1.35rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
   .post-refs ol { list-style: none; margin-top: .75rem; }
   .post-refs li { margin-top: .6rem; padding-left: 1.5rem; text-indent: -1.5rem; color: var(--muted); font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere; }
+  /* The next step: one soft question about the reader's own problem, then the email address */
+  .post-body .post-related { margin-top: 2.5rem; font-weight: 600; }
+  .post-ask { margin-top: 3rem; padding-top: 1rem; border-top: 3px solid var(--black); }
+  .ask-title { font-size: clamp(1.6rem, 3.4vw, 2.4rem); font-weight: 900; line-height: 1.02; letter-spacing: -.035em; }
+  .post-ask p { max-width: 46ch; margin-top: .6rem; line-height: 1.5; }
+  .post-ask .btn { max-width: 100%; margin-top: 1.1rem; padding-inline: 1.1rem; overflow-wrap: anywhere; }
+  @media (any-hover: hover) and (any-pointer: fine) { .post-ask .btn:hover { color: var(--paper); background: var(--black); border-color: var(--black); } }
   .post-more { margin-top: 3.5rem; padding-top: .7rem; border-top: 3px solid var(--black); }
   .post-more ul { list-style: none; margin-top: .5rem; }
   .post-more li { border-bottom: 1px solid var(--concrete); }
@@ -883,7 +890,7 @@
   "@context": "https://schema.org",
   "@type": "CreativeWork",
   "name": "Forecasting how fast a new AI gadget would sell",
-  "description": "A forecast of how sales would build year by year, what it means for production, and the launch price.",
+  "description": "A worked Bass model example: how sales of a new AI gadget would build year by year, what it means for production, and the launch price.",
   "url": "https://georgekanaroglou.com/work/halo.html",
   "inLanguage": "en-GB",
   "author": {
@@ -1010,7 +1017,13 @@
 <h2 id="the-launch-price">The launch price</h2>
 <p>I recommended value-based skimming at £699, the top of stated willingness to pay. Manufacturing costs £375, and with the required margins the minimum price is £634, so £699 adds £65 of contribution per unit. Adoption is held back by usability, not price, so a lower penetration price would give up margin without fixing the real barrier.</p>
 <p>To make the £20 monthly subscription feel fair, show where the money goes, such as cloud processing, model updates, support and security. And add a £30 premium tier, so £20 reads as the sensible middle.</p>
+<p class="post-related">For another launch decision, see <a href="/work/blanket.html">Choosing which versions of a smart blanket to sell</a>.</p>
       </div>
+      <section class="post-ask" aria-labelledby="ask-title">
+        <h2 class="ask-title" id="ask-title">Launching something new?</h2>
+        <p>Tell me what it is and what you need to plan for.</p>
+        <a class="btn btn-primary" data-mail-user="hello" data-mail-domain="georgekanaroglou.com">hello at georgekanaroglou.com</a>
+      </section>
       <nav class="post-more" aria-labelledby="more-title">
         <h2 id="more-title">Next project</h2>
         <ul><li><a href="/work/clickassist.html">Showing an AI start-up it was charging far too little</a></li></ul>
