@@ -322,7 +322,9 @@
   /* The card: 85 x 55, like a real one. Click or tap to turn it over. */
   .card-scene { container-type: inline-size; width: 100%; aspect-ratio: 85 / 55; perspective: 1600px; }
   @media (max-width: 359px) { .card-scene { aspect-ratio: 85 / 62; } }   /* the smallest phones: a touch taller, so the back's buttons always fit */
-  .card-scene { cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .opening-head, .opening-copy, .card-scene { cursor: pointer; }   /* a click anywhere around the card turns it */
+  .card-scene { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .card-scene:has(.is-flipped) { cursor: grab; }   /* the back only turns by dragging; its links and buttons keep the hand */
   .card-scene.is-dragging { cursor: grabbing; }
   .card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 600ms var(--ease-in-out); }
   .card.is-flipped { transform: rotateY(180deg); }
@@ -405,7 +407,8 @@
     .card-back { opacity: 0; }
     .card.is-flipped .card-front { opacity: 0; }
     .card.is-flipped .card-back { opacity: 1; }
-    .card-scene { cursor: pointer; }
+    .card-scene, .card-scene:has(.is-flipped) { cursor: default; }   /* no dragging with reduced motion */
+    .card-scene:not(:has(.is-flipped)) { cursor: pointer; }
     .card-hint-icon { transition: none; }
   }
 
@@ -520,27 +523,6 @@
   @media (any-hover: hover) and (any-pointer: fine) {
     .consent .btn:hover { color: #000; background: var(--paper); border-color: var(--paper); }
   }
-
-  /* ---------- Cursor: a black square with a Paper edge, so it shows on every colour ----------
-     Over links and buttons it becomes an orange block; over the card, a "Turn over" label.
-     Mouse and trackpad only, and only once the script has started, so touch and keyboard are untouched. */
-  html.has-cursor, html.has-cursor * { cursor: none !important; }
-  .cursor {
-    position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none;
-    display: flex; align-items: center; justify-content: center; gap: .35rem;
-    width: 14px; height: 14px; overflow: hidden; white-space: nowrap;
-    color: #000; background: var(--black); border: 2px solid var(--paper);
-    font: 800 .8125rem/1 var(--font);
-    transition: width 180ms var(--ease-out), height 180ms var(--ease-out), background-color 120ms ease, border-color 120ms ease, opacity 150ms ease;
-  }
-  .cursor.is-out { opacity: 0; }
-  .cursor.is-link { width: 22px; height: 22px; background: var(--orange); border-color: #000; }
-  .cursor.is-card { width: 8.5rem; height: 2.5rem; background: var(--paper); border: 3px solid #000; }
-  .cursor.is-drag { width: 5.5rem; }
-  .cursor-label { display: none; align-items: center; gap: .35rem; }
-  .cursor.is-card .cursor-label { display: inline-flex; }
-  .cursor-icon { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
-  @media (prefers-reduced-motion: reduce) { .cursor { transition: none; } }
 
   /* ---------- Moving between pages: the header stays put, the page crossfades ---------- */
   @view-transition { navigation: auto; }
@@ -764,6 +746,113 @@
   /* Higher contrast when the system asks for it: grey text becomes black */
   @media (prefers-contrast: more) { :root { --muted: #000; } }
 
+  /* ---------- On this page ----------
+     Wide screens: at the top of the sidebar. Small screens: a closed panel above the text. */
+  .toc ol { list-style: none; }
+  .toc-wide ol { margin-top: .25rem; }
+  .toc-wide li a[aria-current] { font-weight: 800; border-left-color: var(--orange); }
+  .side .toc-wide li a { display: block; padding: .35rem 0 .35rem .65rem; color: var(--black); font-size: .95rem; font-weight: 600; line-height: 1.3; text-decoration: none; border-left: 3px solid var(--concrete); }
+  .side .toc-wide li a[aria-current] { font-weight: 800; border-left-color: var(--orange); }
+  .toc-small { display: none; }
+  .toc-small details { border-block: 3px solid var(--black); }
+  .toc-small summary { display: flex; align-items: center; justify-content: space-between; min-height: 3.25rem; font-weight: 800; cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; }
+  .toc-small summary::-webkit-details-marker { display: none; }
+  .toc-small summary:focus-visible { outline: 3px solid var(--black); outline-offset: 3px; }
+  .toc-small details[open] .index-plus { transform: rotate(45deg); }
+  .toc-small ol { padding-bottom: .5rem; }
+  .toc-small li { border-top: 1px solid var(--concrete); }
+  .toc-small li a { display: flex; align-items: center; min-height: 44px; padding-block: .35rem; color: var(--black); font-weight: 600; line-height: 1.3; text-decoration: none; }
+  .toc-small li a:active { opacity: .7; }
+  @media (max-width: 900px) {
+    .toc-small { display: block; }
+    .toc-wide { display: none; }
+    .toc-wide + .side-block { margin-top: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .toc .index-plus { transition: none; } }
+
+  /* ---------- Notes: definitions of terms and previews of sources ---------- */
+  /* A term has a dotted rule, so it never looks like a link */
+  .term { padding: 0; color: inherit; background: none; border: 0; font: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; cursor: help;
+    text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: currentColor; transition: text-decoration-color 150ms ease; }
+
+  .note { position: absolute; z-index: 4; inset: auto; width: min(21rem, 100vw - 1.5rem); margin: 0; padding: .85rem 1rem .95rem; color: var(--black); background: var(--paper); border: 3px solid var(--black); font-size: .9375rem; font-weight: 500; line-height: 1.4; text-align: left; }
+  .note[hidden] { display: none; }
+  .note p { margin: 0; }
+  .note .note-title { margin-bottom: .3rem; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; }
+  .note .note-where { color: var(--muted); }
+  .note.is-placing { visibility: hidden; }
+  .note-open { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -.5rem; font-weight: 800; text-underline-offset: 3px; }
+  .note-open:active { opacity: .7; }
+  /* Browsers without popovers: the term reads as ordinary text */
+  @supports not selector(:popover-open) { .term-note { display: none; } .term { pointer-events: none; text-decoration: none; } }
+  @media (any-hover: hover) and (any-pointer: fine) { .term:hover { text-decoration-color: var(--orange); } }
+  @media (prefers-reduced-motion: no-preference) { .note:not(.is-placing) { animation: note-in 150ms var(--ease-out); } @keyframes note-in { from { opacity: 0; } } }
+  @media print { .toc, .note { display: none; } }
+
+  /* ---------- Figures, full size ----------
+     Fits the figure to the screen. On a phone it stays large enough to read and scrolls sideways instead. */
+  .post figure > a { cursor: zoom-in; }
+  .post figcaption a { display: inline; }   /* source links in captions stay in the sentence */
+  .fig-dialog { max-width: calc(100vw - 1.5rem); max-height: calc(100dvh - 1.5rem); margin: auto; padding: 0 1rem 1rem; color: var(--black); background: var(--paper); border: 3px solid var(--black); overflow: hidden; }
+  .fig-dialog::backdrop { background: rgba(0, 0, 0, .75); }
+  .fig-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .fig-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; padding-block: .5rem; }
+  .fig-caption { padding-top: .65rem; font-size: .95rem; font-weight: 700; line-height: 1.35; contain: inline-size; flex: 1; }
+  .fig-close { flex-shrink: 0; min-height: 44px; padding: 0 .25rem; color: var(--black); background: none; border: 0; font-size: .95rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .fig-close:active { opacity: .7; }
+  .fig-scroll { overflow: auto; overscroll-behavior: contain; }
+  .fig-scroll:focus-visible { outline: 3px solid var(--black); outline-offset: -3px; }
+  .fig-scroll img { display: block; height: auto; background: #fff; width: min(max(var(--w), 62rem), 100vw - 4rem, (100dvh - 8.5rem) * var(--ratio)); }
+  html:has(.fig-dialog[open]) { overflow: hidden; }
+  @media (max-width: 640px) { .fig-scroll img { width: max(100vw - 4rem, min(var(--w), 44rem)); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .fig-dialog[open] { animation: fig-in 200ms var(--ease-out); }
+    @keyframes fig-in { from { opacity: 0; transform: scale(.98); } }
+  }
+
+  /* ---------- Charts you can change: a slider or a set of buttons, the key figures, and the bars ---------- */
+  .chart[hidden] { display: none; }
+  .control { margin-top: .9rem; }
+  .control-label { display: flex; align-items: baseline; justify-content: space-between; gap: .1rem 1rem; font-size: .95rem; font-weight: 700; }
+  .control-label output { font-size: 1.35rem; font-weight: 900; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: grab; touch-action: pan-y; }
+  .range:active { cursor: grabbing; }
+  .range::-webkit-slider-runnable-track { height: 4px; background: var(--black); }
+  .range::-moz-range-track { height: 4px; background: var(--black); }
+  .range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11px; background: var(--orange); border: 3px solid var(--black); }
+  .range::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; background: var(--orange); border: 3px solid var(--black); border-radius: 0; }
+  .range:focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
+  .range-ends { display: flex; justify-content: space-between; margin-top: -.35rem; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+  .range-reset { min-height: 44px; padding: 0; color: var(--black); background: none; border: 0; font-size: .875rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .range-reset:active { opacity: .7; }
+  .range-reset[disabled] { visibility: hidden; }
+
+  .readout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem clamp(1rem, 3vw, 2rem); margin-top: .5rem; }
+  .readout div { display: flex; flex-direction: column; justify-content: space-between; padding-top: .5rem; border-top: 3px solid var(--black); }
+  .readout dt { font-size: .8125rem; font-weight: 700; line-height: 1.25; }
+  .readout dd { margin: .15rem 0 0; font-size: clamp(1.25rem, 3.4vw, 1.75rem); font-weight: 900; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+  .choices { display: flex; flex-wrap: wrap; margin-top: .75rem; }
+  .choice { min-height: 44px; padding: .4rem 1.1rem; color: var(--black); background: none; border: 2px solid var(--black); font-size: .95rem; font-weight: 700; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
+  .choice + .choice { margin-left: -2px; }
+  .choice[aria-pressed="true"] { color: var(--paper); background: var(--black); }
+  .choice:focus-visible { position: relative; z-index: 1; }
+  @media (any-hover: hover) and (any-pointer: fine) { .choice[aria-pressed="false"]:hover { background: var(--concrete); } }
+
+  /* Bars that move when you change something */
+  .is-live .col-bar { transition: height 250ms var(--ease-out); }
+  .is-live .hb-fill { transition: width 250ms var(--ease-out); }
+  /* Column charts are lists too: keep the text-list indent and width off them, so they line up with everything else */
+  .post-body ol.cols { max-width: none; margin: 1rem 0 0; }
+  .post-body ol.cols li { margin-top: 0; padding-left: 0; }
+  /* The orange line across each column is the original forecast, to compare with */
+  .post-body ol.cols-compare { height: 11rem; margin-bottom: 1.6rem; padding-top: 0; }
+  .cols-compare li { height: 100%; }
+  .cols-compare .col-bar { height: calc(var(--v) * 100%); }
+  .cols-compare .col-was { position: absolute; left: -.1rem; right: -.1rem; bottom: calc(var(--was) * 100%); height: 4px; margin-bottom: -2px; background: var(--orange); }
+  @media (max-width: 520px) { .post-body ol.cols-compare { gap: .2rem; } .readout dt { font-size: .75rem; } }
+  @media (prefers-reduced-motion: reduce) { .is-live .col-bar, .is-live .hb-fill { transition: none; } }
+
   /* ---------- The three steps have one colour each, everywhere: problem orange, what I did cobalt, result black ---------- */
   :root { --step-1: var(--orange); --step-2: var(--cobalt); --step-3: var(--black); }
   .glance dl div:nth-child(1), .pc-steps > div:nth-child(1) { border-top-color: var(--step-1); }
@@ -782,7 +871,6 @@
     .site-link { font-size: .875rem; }
     .site-nav.has-back .site-link { display: none; }
   }
-
 
   /* Live link: next to Articles on wide screens; on phones it moves beside the language link, so the mark stays centred */
   .top-live { display: none; }
@@ -827,6 +915,7 @@
     <button type="button" class="btn" data-consent="save" hidden>Save choices</button>
   </div>
 </div>
+
 <header class="top">
   <div class="wrap">
     <nav class="site-nav has-back" aria-label="Site"><a class="site-back" href="/#work">Back</a><a class="site-link" href="/#work">Work</a><a class="site-link" href="/#articles">Articles</a><a class="site-link site-live" href="/live.html">Live</a></nav>
@@ -839,6 +928,7 @@
     <nav class="top-nav" aria-label="Live projects"><a class="site-link top-live" href="/live.html">Live</a></nav>
   </div>
 </header>
+
 <script>
 /* GK grows into the full Gkanaroglou wordmark: on every page load, including a refresh,
    and whenever a mouse rests on it. It only grows when the full name has room beside the links. */
@@ -880,6 +970,7 @@
 </script>
 
 <div class="read-progress" aria-hidden="true"></div>
+
 <main id="main">
   <header class="mast"><div class="wrap">
     <a class="mast-back" href="/#work">All selected work</a>
@@ -894,27 +985,28 @@
     <div><dt>The result</dt><dd>Sales grew from about $4,100 to $61,700, with a perfect score in every round and first place in three of seven. Matching the ads’ wording to the product pages more than doubled sales in one round. Ads shown to people who had left items in their basket earned $7.82 for every $1 spent.</dd></div>
   </dl></div></section>
   <div class="wrap page-layout">
+    <nav class="toc toc-small" aria-label="On this page"><details><summary>On this page<span class="index-plus" aria-hidden="true"></span></summary><ol><li><a href="#the-brief">The brief</a></li><li><a href="#personas-first">Personas first</a></li><li><a href="#keywords-and-bids">Keywords and bids</a></li><li><a href="#round-by-round">Round by round</a></li><li><a href="#what-moved-the-numbers">What moved the numbers</a></li><li><a href="#what-i-learned">What I learned</a></li></ol></details></nav>
     <article class="post">
       <div class="post-body">
-<h2>The brief</h2>
+<h2 id="the-brief">The brief</h2>
 <p>Buhi Supply Co. sells bags. Over seven rounds, the account grew from one backpack search campaign with a $1,200 budget to three products, seven search ads, three display ads and a shopping campaign, on a $14,850 budget.</p>
-<h2>Personas first</h2>
+<h2 id="personas-first">Personas first</h2>
 <p>Each product was matched to two personas. Each pairing got its own ad group, with headlines and keywords in that persona’s own words.</p>
 <div class="table-wrap" role="region" aria-label="Products and personas" tabindex="0"><table><caption>Products and personas</caption><thead><tr><th scope="col">Product</th><th scope="col">Price</th><th scope="col">Personas</th></tr></thead><tbody><tr><td>Backpack</td><td>$65</td><td>Back-to-School Mindy (comfort and style), Daypacker Tom (durability, hiking)</td></tr><tr><td>Messenger</td><td>$60</td><td>Up-and-Comer Raj (laptop protection), Seaside Sally (simplicity, space)</td></tr><tr><td>Duffel</td><td>$40</td><td>Energetic Jill (gym and yoga), City-Hopper Sue (travel)</td></tr></tbody></table></div>
-<h2>Keywords and bids</h2>
+<h2 id="keywords-and-bids">Keywords and bids</h2>
 <p>I bid at the suggested level for low-competition keywords, 3 to 5% above it for medium and 10 to 15% above for high. When a keyword underperformed, I first checked whether the problem was the keyword or its landing page, and fixed the page where I could. I cut keywords under about 2,000 impressions and dropped competitor brand terms that didn’t convert.</p>
 <p>Negative keywords kept the budget on the right searches. They blocked other product lines (Legacy, Lawyer), other bag types in the wrong ad group (duffel, luggage) and searches from the wrong personas (yoga, dance).</p>
-<h2>Round by round</h2>
-<figure class="chart" aria-labelledby="c-google-ads-6"><p class="chart-title" id="c-google-ads-6">Revenue by round</p><ol class="cols" style="--n: 7"><li><span class="col-value">$4.1k</span><span class="col-bar" style="--v: 0.0664" aria-hidden="true"></span><span class="col-label">R1</span></li><li><span class="col-value">$7.6k</span><span class="col-bar" style="--v: 0.1229" aria-hidden="true"></span><span class="col-label">R2</span></li><li><span class="col-value">$17.8k</span><span class="col-bar" style="--v: 0.2884" aria-hidden="true"></span><span class="col-label">R3</span></li><li><span class="col-value">$34.2k</span><span class="col-bar" style="--v: 0.5544" aria-hidden="true"></span><span class="col-label">R4</span></li><li><span class="col-value">$50.6k</span><span class="col-bar" style="--v: 0.8202" aria-hidden="true"></span><span class="col-label">R5</span></li><li><span class="col-value">$49.1k</span><span class="col-bar" style="--v: 0.7952" aria-hidden="true"></span><span class="col-label">R6</span></li><li><span class="col-value">$61.7k</span><span class="col-bar" style="--v: 1.0000" aria-hidden="true"></span><span class="col-label">R7</span></li></ol><ul class="chart-notes"><li><strong>R3</strong> Ad copy matched to the landing pages</li><li><strong>R4</strong> Display ads added</li><li><strong>R5</strong> Goal switched to sales, retargeting added</li><li><strong>R7</strong> Shopping ads added</li></ul><figcaption>Revenue in each of the seven rounds.</figcaption></figure>
-<div class="table-wrap" role="region" aria-label="Results by round" tabindex="0"><table><caption>Results by round</caption><thead><tr><th scope="col">Round</th><th scope="col">Impressions</th><th scope="col">Clicks</th><th scope="col">Conversions</th><th scope="col">Cost</th><th scope="col">Revenue</th><th scope="col">Profit</th><th scope="col">ROAS</th><th scope="col">Rank</th></tr></thead><tbody><tr><td>1</td><td>72,764</td><td>1,970</td><td>63</td><td>$1,199</td><td>$4,095</td><td>$2,896</td><td>3.42</td><td>3rd</td></tr><tr><td>2</td><td>109,322</td><td>3,610</td><td>121</td><td>$2,400</td><td>$7,585</td><td>$5,185</td><td>3.16</td><td>1st</td></tr><tr><td>3</td><td>172,761</td><td>5,913</td><td>321</td><td>$4,800</td><td>$17,800</td><td>$13,000</td><td>3.71</td><td>6th</td></tr><tr><td>4</td><td>930,702</td><td>22,819</td><td>596</td><td>$7,257</td><td>$34,215</td><td>$26,958</td><td>4.71</td><td>1st</td></tr><tr><td>5</td><td>878,667</td><td>24,688</td><td>862</td><td>$9,605</td><td>$50,620</td><td>$41,015</td><td>5.27</td><td>1st</td></tr><tr><td>6</td><td>877,648</td><td>24,745</td><td>827</td><td>$9,609</td><td>$49,075</td><td>$39,466</td><td>5.11</td><td>2nd</td></tr><tr><td>7</td><td>1,103,544</td><td>30,625</td><td>1,040</td><td>$14,065</td><td>$61,715</td><td>$47,650</td><td>4.39</td><td>2nd</td></tr></tbody></table></div>
+<h2 id="round-by-round">Round by round</h2>
+<figure class="chart" id="by-round" aria-labelledby="c-google-ads-6"><p class="chart-title" id="c-google-ads-6">Revenue by round</p><ol class="cols" style="--n: 7"><li><span class="col-value">$4.1k</span><span class="col-bar" style="--v: 0.0664" aria-hidden="true"></span><span class="col-label">R1</span></li><li><span class="col-value">$7.6k</span><span class="col-bar" style="--v: 0.1229" aria-hidden="true"></span><span class="col-label">R2</span></li><li><span class="col-value">$17.8k</span><span class="col-bar" style="--v: 0.2884" aria-hidden="true"></span><span class="col-label">R3</span></li><li><span class="col-value">$34.2k</span><span class="col-bar" style="--v: 0.5544" aria-hidden="true"></span><span class="col-label">R4</span></li><li><span class="col-value">$50.6k</span><span class="col-bar" style="--v: 0.8202" aria-hidden="true"></span><span class="col-label">R5</span></li><li><span class="col-value">$49.1k</span><span class="col-bar" style="--v: 0.7952" aria-hidden="true"></span><span class="col-label">R6</span></li><li><span class="col-value">$61.7k</span><span class="col-bar" style="--v: 1.0000" aria-hidden="true"></span><span class="col-label">R7</span></li></ol><ul class="chart-notes"><li><strong>R3</strong> Ad copy matched to the landing pages</li><li><strong>R4</strong> Display ads added</li><li><strong>R5</strong> Goal switched to sales, retargeting added</li><li><strong>R7</strong> Shopping ads added</li></ul><figcaption>Revenue in each of the seven rounds.</figcaption></figure>
+<div class="table-wrap" role="region" aria-label="Results by round" tabindex="0"><table id="round-table"><caption>Results by round</caption><thead><tr><th scope="col">Round</th><th scope="col">Impressions</th><th scope="col">Clicks</th><th scope="col">Conversions</th><th scope="col">Cost</th><th scope="col">Revenue</th><th scope="col">Profit</th><th scope="col"><button type="button" class="term" popovertarget="term-roas">ROAS</button></th><th scope="col">Rank</th></tr></thead><tbody><tr><td>1</td><td>72,764</td><td>1,970</td><td>63</td><td>$1,199</td><td>$4,095</td><td>$2,896</td><td>3.42</td><td>3rd</td></tr><tr><td>2</td><td>109,322</td><td>3,610</td><td>121</td><td>$2,400</td><td>$7,585</td><td>$5,185</td><td>3.16</td><td>1st</td></tr><tr><td>3</td><td>172,761</td><td>5,913</td><td>321</td><td>$4,800</td><td>$17,800</td><td>$13,000</td><td>3.71</td><td>6th</td></tr><tr><td>4</td><td>930,702</td><td>22,819</td><td>596</td><td>$7,257</td><td>$34,215</td><td>$26,958</td><td>4.71</td><td>1st</td></tr><tr><td>5</td><td>878,667</td><td>24,688</td><td>862</td><td>$9,605</td><td>$50,620</td><td>$41,015</td><td>5.27</td><td>1st</td></tr><tr><td>6</td><td>877,648</td><td>24,745</td><td>827</td><td>$9,609</td><td>$49,075</td><td>$39,466</td><td>5.11</td><td>2nd</td></tr><tr><td>7</td><td>1,103,544</td><td>30,625</td><td>1,040</td><td>$14,065</td><td>$61,715</td><td>$47,650</td><td>4.39</td><td>2nd</td></tr></tbody></table></div>
 <div class="table-wrap" role="region" aria-label="Daily budget allocation ($)" tabindex="0"><table><caption>Daily budget allocation ($)</caption><thead><tr><th scope="col">Round</th><th scope="col">Backpack search</th><th scope="col">Messenger search</th><th scope="col">Duffel search</th><th scope="col">Display</th><th scope="col">Shopping</th><th scope="col">Total</th></tr></thead><tbody><tr><td>1</td><td>40</td><td></td><td></td><td></td><td></td><td>40</td></tr><tr><td>2</td><td>40</td><td>40</td><td></td><td></td><td></td><td>80</td></tr><tr><td>3</td><td>55</td><td>50</td><td>55</td><td></td><td></td><td>160</td></tr><tr><td>4</td><td>63</td><td>53</td><td>44</td><td>90</td><td></td><td>250</td></tr><tr><td>5</td><td>103</td><td>87</td><td>70</td><td>90</td><td></td><td>350</td></tr><tr><td>6</td><td>103</td><td>87</td><td>70</td><td>90</td><td></td><td>350</td></tr><tr><td>7</td><td>103</td><td>83</td><td>64</td><td>100</td><td>145</td><td>495</td></tr></tbody></table></div>
-<h2>What moved the numbers</h2>
+<h2 id="what-moved-the-numbers">What moved the numbers</h2>
 <p><strong>Landing page relevance.</strong> In round 3, I rewrote ad descriptions with the exact landing page language, such as “padded laptop sleeve” and “Free Shipping”. Six of seven ads reached Excellent landing page relevance, all seven took top position, and revenue more than doubled.</p>
 <p><strong>Pruning.</strong> From round 4, I paused over 46 keywords that didn’t convert and moved budget to proven ones. A new keyword, “messenger bags for men”, became the second-best messenger converter straight away, with 39 conversions from 490 clicks.</p>
 <p><strong>Bidding for sales.</strong> In round 5, I switched the search goal from website traffic to sales, alongside pruning and retargeting. ROAS rose from 4.71 to 5.27.</p>
 <figure class="chart" aria-labelledby="c-google-ads-13"><p class="chart-title" id="c-google-ads-13">Return on ad spend by audience</p><ul class="hbars"><li><span class="hb-label">Retargeting<small>Added to cart</small></span><span class="hb-track" aria-hidden="true"><span class="hb-fill is-hi" style="--v: 0.9775"></span></span><span class="hb-value">$7.82</span></li><li><span class="hb-label">Retargeting<small>Viewed a product</small></span><span class="hb-track" aria-hidden="true"><span class="hb-fill" style="--v: 0.6088"></span></span><span class="hb-value">$4.87</span></li><li><span class="hb-label">Display<small>Students</small></span><span class="hb-track" aria-hidden="true"><span class="hb-fill" style="--v: 0.5100"></span></span><span class="hb-value">$4.08</span></li><li><span class="hb-label">Display<small>Hikers</small></span><span class="hb-track" aria-hidden="true"><span class="hb-fill" style="--v: 0.4263"></span></span><span class="hb-value">$3.41</span></li><li><span class="hb-label">Shopping ads<small>All products</small></span><span class="hb-track" aria-hidden="true"><span class="hb-fill" style="--v: 0.2637"></span></span><span class="hb-value">$2.11</span></li></ul><figcaption>Revenue for every $1 of ad spend. Cart retargeting is from round 5, the rest from round 7.</figcaption></figure>
 <div class="table-wrap" role="region" aria-label="Round 7 search ads" tabindex="0"><table><caption>Round 7 search ads</caption><thead><tr><th scope="col">Ad</th><th scope="col">Impressions</th><th scope="col">Clicks</th><th scope="col">Conversions</th><th scope="col">Relevance</th><th scope="col">Revenue</th></tr></thead><tbody><tr><td>School (Mindy)</td><td>28,166</td><td>1,684</td><td>110</td><td>Excellent</td><td>$7,150</td></tr><tr><td>Work and travel (Tom)</td><td>34,609</td><td>2,030</td><td>132</td><td>Excellent</td><td>$8,580</td></tr><tr><td>Waterproof (Tom)</td><td>32,671</td><td>1,852</td><td>128</td><td>Excellent</td><td>$8,320</td></tr><tr><td>Professional (Raj)</td><td>30,393</td><td>1,465</td><td>110</td><td>Excellent</td><td>$6,600</td></tr><tr><td>Oversized (Sally)</td><td>18,794</td><td>998</td><td>73</td><td>Excellent</td><td>$4,380</td></tr></tbody></table></div>
-<h2>What I learned</h2>
+<h2 id="what-i-learned">What I learned</h2>
 <p>Matching the ad copy to the landing pages did the most for results. Pruning mattered as much as picking keywords. Budget should follow performance. Retargeting pays most because those people are deepest in the journey. And new channels need their own tuning: shopping ads returned only $2.11 per $1 with one broad product group, so grouping by product is the next step.</p>
       </div>
       <nav class="post-more" aria-labelledby="more-title">
@@ -923,8 +1015,9 @@
         <a class="post-back" href="/#work">All selected work</a>
       </nav>
     </article>
-    <aside class="side" aria-label="More work and articles"><div class="side-block"><p class="side-title"><a href="/#work">Selected work</a></p><p class="side-type">Client work</p><ul><li><a href="/work/social-pulse.html">Social Pulse</a></li><li><a href="/work/cartier.html">Cartier campaign measurement</a></li></ul><p class="side-type">Brand</p><ul><li><a href="/work/jaguar.html">Jaguar rebrand</a></li><li><a href="/work/royal-grand.html">Luxury hotel brand</a></li></ul><p class="side-type">Digital marketing</p><ul><li><a href="/work/google-ads.html" aria-current="page">Google Ads growth</a></li><li><a href="/work/keywords.html">Search ad budget</a></li><li><a href="/work/testing.html">Testing what works</a></li></ul><p class="side-type">Customer research and forecasting</p><ul><li><a href="/work/lumibank.html">Banking app launch</a></li><li><a href="/work/halo.html">AI gadget forecast</a></li></ul><p class="side-type">Pricing</p><ul><li><a href="/work/clickassist.html">AI chat tool pricing</a></li><li><a href="/work/blanket.html">Smart blanket line-up</a></li></ul></div><div class="side-block"><p class="side-title"><a href="/#articles">Articles</a></p><ul><li><a href="/articles/analogue-comeback.html">The comeback of analogue technology</a></li><li><a href="/articles/podcast-loyalty.html">Why we’re all listening</a></li><li><a href="/articles/familiarity-and-risk.html">Does familiarity make us blind to risk?</a></li></ul></div></aside>
+    <aside class="side" aria-label="More work and articles"><nav class="toc toc-wide side-block" aria-label="On this page"><p class="side-title">On this page</p><ol><li><a href="#the-brief">The brief</a></li><li><a href="#personas-first">Personas first</a></li><li><a href="#keywords-and-bids">Keywords and bids</a></li><li><a href="#round-by-round">Round by round</a></li><li><a href="#what-moved-the-numbers">What moved the numbers</a></li><li><a href="#what-i-learned">What I learned</a></li></ol></nav><div class="side-block"><p class="side-title"><a href="/#work">Selected work</a></p><p class="side-type">Client work</p><ul><li><a href="/work/social-pulse.html">Social Pulse</a></li><li><a href="/work/cartier.html">Cartier campaign measurement</a></li></ul><p class="side-type">Brand</p><ul><li><a href="/work/jaguar.html">Jaguar rebrand</a></li><li><a href="/work/royal-grand.html">Luxury hotel brand</a></li></ul><p class="side-type">Digital marketing</p><ul><li><a href="/work/google-ads.html" aria-current="page">Google Ads growth</a></li><li><a href="/work/keywords.html">Search ad budget</a></li><li><a href="/work/testing.html">Testing what works</a></li></ul><p class="side-type">Customer research and forecasting</p><ul><li><a href="/work/lumibank.html">Banking app launch</a></li><li><a href="/work/halo.html">AI gadget forecast</a></li></ul><p class="side-type">Pricing</p><ul><li><a href="/work/clickassist.html">AI chat tool pricing</a></li><li><a href="/work/blanket.html">Smart blanket line-up</a></li></ul></div><div class="side-block"><p class="side-title"><a href="/#articles">Articles</a></p><ul><li><a href="/articles/analogue-comeback.html">The comeback of analogue technology</a></li><li><a href="/articles/podcast-loyalty.html">Why we’re all listening</a></li><li><a href="/articles/familiarity-and-risk.html">Does familiarity make us blind to risk?</a></li></ul></div></aside>
   </div>
+<div class="note term-note" id="term-roas" popover><p class="note-title">ROAS, return on ad spend</p><p>Revenue divided by ad cost. A ROAS of 5 means $5 of sales for every $1 spent on ads.</p></div>
 </main>
 
 <footer>
@@ -953,8 +1046,6 @@ document.querySelectorAll("[data-mail-user]").forEach(function (a) {
   a.textContent = address;
 });
 </script>
-
-
 <script>
 /* Site analytics with consent. Data goes to George's own Google Sheet. */
 (function () {
@@ -1197,9 +1288,6 @@ document.querySelectorAll("[data-mail-user]").forEach(function (a) {
   else if (choice.analytics) sendView();
 })();
 </script>
-
-
-
 <script>
 /* Copy email buttons (on the card's back). Shown only where the browser allows copying. */
 (function () {
@@ -1225,49 +1313,6 @@ document.querySelectorAll("[data-mail-user]").forEach(function (a) {
       }, function () {});
     });
   });
-})();
-</script>
-<script>
-/* The Nu-Brutalism cursor. It follows the pointer exactly, with no lag, so it never feels slippery.
-   Over the card it says what will happen: "Turn over", or "Spin" while you drag. */
-(function () {
-  if (!window.matchMedia || !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) return;
-  var c = document.createElement("div");
-  c.className = "cursor is-out"; c.setAttribute("aria-hidden", "true");
-  var TURN = "Turn over", BACK = "Turn back", SPIN = "Spin";
-  c.innerHTML = '<span class="cursor-label"><svg class="cursor-icon" viewBox="0 0 24 24" focusable="false"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v5h-5"/></svg><span class="cursor-text"></span></span>';
-  document.body.appendChild(c);
-  document.documentElement.classList.add("has-cursor");
-  var text = c.querySelector(".cursor-text"), x = -100, y = -100, down = false, frame = 0, target = null;
-  function paint() {
-    frame = 0;
-    c.style.transform = "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%)" + (down ? " scale(.88)" : "");
-  }
-  function mode() {
-    var scene = target && target.closest && target.closest(".card-scene");
-    var card = scene && scene.querySelector(".card");
-    var onBackControl = target && target.closest && target.closest(".card-back a, .card-back button");
-    var dragging = scene && scene.classList.contains("is-dragging");
-    var onCard = scene && card && !card.classList.contains("is-flipped") && !onBackControl;
-    var isLink = !!(target && target.closest && target.closest("a[href], button, [role='button'], label"));
-    var inTile = !scene && !isLink && target && target.closest && target.closest(".opening-head, .opening-copy, .contact-copy, .contact-card-cell");
-    var tileCard = inTile && (inTile.closest(".opening, .contact") || document).querySelector(".card");
-    var tileBack = tileCard && tileCard.classList.contains("is-flipped");
-    c.classList.toggle("is-card", !!(onCard || dragging || inTile));
-    c.classList.toggle("is-drag", !!dragging);
-    text.textContent = dragging ? SPIN : (tileBack ? BACK : TURN);
-    c.classList.toggle("is-link", !onCard && !dragging && !inTile && isLink);
-  }
-  addEventListener("pointermove", function (e) {
-    if (e.pointerType !== "mouse") return;
-    x = e.clientX; y = e.clientY; target = e.target;
-    c.classList.remove("is-out"); mode();
-    if (!frame) frame = requestAnimationFrame(paint);
-  }, { passive: true });
-  addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") { down = true; paint(); } });
-  addEventListener("pointerup", function () { down = false; mode(); paint(); });
-  document.addEventListener("mouseleave", function () { c.classList.add("is-out"); });
-  document.addEventListener("click", function () { setTimeout(mode, 0); });   // the card may have just turned
 })();
 </script>
 <script>
@@ -1325,6 +1370,170 @@ addEventListener("pagereveal", function (e) {
 });
 </script>
 <script>
+/* On this page: marks the section you are reading, and closes the small-screen list once you pick a section.
+   The list itself is written by build.js from the page's headings, so it works without this script. */
+(function () {
+  var links = [].slice.call(document.querySelectorAll(".toc a"));
+  if (!links.length) return;
+  var heads = [].slice.call(document.querySelectorAll(".post-body h2[id], .post-refs h2[id]"));
+  var now = null, frame = 0;
+  function mark() {
+    frame = 0;
+    var line = innerHeight * 0.3, at = null;
+    heads.forEach(function (h) { if (h.getBoundingClientRect().top <= line) at = h; });
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) at = heads[heads.length - 1];
+    var id = at ? at.id : null;
+    if (id === now) return;
+    now = id;
+    links.forEach(function (a) {
+      if (a.getAttribute("href") === "#" + id) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+    });
+  }
+  addEventListener("scroll", function () { if (!frame) frame = requestAnimationFrame(mark); }, { passive: true });
+  addEventListener("resize", mark);
+  mark();
+  var box = document.querySelector(".toc-small details");
+  if (box) box.addEventListener("click", function (e) { if (e.target.closest("a")) box.open = false; });
+})();
+</script>
+<script>
+/* Figures open full size on the same page. Each figure is a plain link to its image, so without this script,
+   or with Ctrl or Cmd held, it still opens in a new tab. */
+(function () {
+  var links = [].slice.call(document.querySelectorAll(".post figure > a[href$='.webp']"));
+  if (!links.length || !window.HTMLDialogElement) return;
+  var d = document.createElement("dialog");
+  d.className = "fig-dialog"; d.setAttribute("aria-label", "Figure, full size");
+  d.innerHTML = '<div class="fig-top"><p class="fig-caption"></p><button type="button" class="fig-close">Close</button></div>' +
+    '<div class="fig-scroll" tabindex="0" role="region" aria-label="Figure"><img alt=""></div>';
+  document.body.appendChild(d);
+  var img = d.querySelector("img"), cap = d.querySelector(".fig-caption"), scroll = d.querySelector(".fig-scroll");
+  links.forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+      var small = a.querySelector("img"), text = a.parentNode.querySelector("figcaption");
+      e.preventDefault();
+      img.src = a.href; img.alt = small.alt;
+      img.width = small.getAttribute("width"); img.height = small.getAttribute("height");
+      img.style.setProperty("--w", img.width + "px"); img.style.setProperty("--ratio", img.width / img.height);
+      cap.textContent = text ? text.textContent : "";
+      d.showModal();
+      scroll.scrollTo(0, 0);
+    });
+  });
+  // Close: the button, Escape, or a click outside the figure
+  d.addEventListener("click", function (e) { if (e.target === d || e.target.closest(".fig-close")) d.close(); });
+})();
+</script>
+<script>
+/* Two kinds of note in the text, both placed next to the words they belong to.
+   Terms: a button opens a short definition (the browser does the opening and closing, see build.js).
+   Sources: resting on a source link, or tabbing to it, shows the reference it points to. The details are read from the
+   page's own reference list, so there is nothing to keep in step. On a touch screen the first tap shows the reference,
+   with a link to open it. A link that is not in the list works as a normal link. */
+(function () {
+  var GAP = 8, EDGE = 12;
+  // Puts a note under a line of text, or above it when there is no room below
+  function place(note, line, x) {
+    var w = note.offsetWidth, h = note.offsetHeight, page = document.documentElement.clientWidth;
+    var top = document.querySelector(".top"), head = top ? top.getBoundingClientRect().bottom : 0;
+    var left = Math.max(EDGE, Math.min(x, page - w - EDGE));
+    var below = line.bottom + GAP + h <= innerHeight, above = line.top - GAP - h >= head;
+    note.style.left = left + scrollX + "px";
+    note.style.top = (below || !above ? line.bottom + GAP : line.top - GAP - h) + scrollY + "px";
+  }
+
+  // ---------- Terms ----------
+  [].forEach.call(document.querySelectorAll(".term"), function (b) {
+    var note = document.getElementById(b.getAttribute("popovertarget"));
+    if (!note || !note.showPopover) return;
+    note.addEventListener("beforetoggle", function (e) { if (e.newState === "open") note.classList.add("is-placing"); });
+    note.addEventListener("toggle", function (e) {
+      if (e.newState !== "open") return;
+      var r = b.getBoundingClientRect();
+      place(note, r, r.left); note.classList.remove("is-placing");
+    });
+  });
+
+  // ---------- Sources ----------
+  // The same paper can be linked in more than one way, so papers are matched by DOI and everything else by address
+  function key(url) {
+    var u = decodeURIComponent(url).toLowerCase(), doi = u.match(/10\.\d{4,}\/[^?#]+/);
+    return doi ? doi[0].replace(/\/$/, "") : u.replace(/^https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "").replace(/\/$/, "");
+  }
+  var refs = {}, list = document.querySelectorAll(".post-refs li");
+  [].forEach.call(list, function (li) {
+    var a = li.querySelector("a[href^='http']"); if (!a) return;
+    var copy = li.cloneNode(true); copy.removeChild(copy.querySelector("a[href^='http']"));
+    var m = copy.innerHTML.trim().match(/^([\s\S]*?) \((\d{4}[^)]*|n\.d\.)\)\. ([\s\S]*)$/);
+    if (!m) return;
+    // A title is either plain text followed by the journal in italics, or itself in italics (books, web pages)
+    var t = m[3].match(/^<em>([\s\S]*?)<\/em>\.?\s*([\s\S]*)$/) || m[3].match(/^([\s\S]*?[.?!])\s*(<em>[\s\S]*)$/) || [0, m[3], ""];
+    refs[key(a.href)] = { who: m[1], year: m[2], title: t[1].replace(/\.$/, ""), where: t[2].trim() };
+  });
+  if (!Object.keys(refs).length) return;
+
+  var card = document.createElement("div");
+  card.className = "note source-note"; card.id = "source-note"; card.hidden = true;
+  document.body.appendChild(card);
+  var on = null, openTimer, closeTimer, touchAt = -1e4, lastX = 0, lastY = 0;
+
+  function show(a, x, y, touch) {
+    clearTimeout(openTimer); clearTimeout(closeTimer);
+    var r = refs[key(a.href)]; if (!r) return;
+    if (on && on !== a) on.removeAttribute("aria-describedby");
+    on = a;
+    card.innerHTML = '<p class="note-title">' + r.title + "</p><p>" + r.who + " (" + r.year + ")</p>" +
+      (r.where ? '<p class="note-where">' + r.where + "</p>" : "") +
+      (touch ? '<a class="note-open" href="' + a.getAttribute("href").replace(/"/g, "&quot;") + '">Open the source</a>' : "");
+    card.hidden = false;
+    a.setAttribute("aria-describedby", "source-note");
+    // A link can run over several lines: use the line the pointer is on
+    var lines = [].slice.call(a.getClientRects()), line = lines[0];
+    if (y != null) lines.forEach(function (l) { if (y >= l.top - 2 && y <= l.bottom + 2) line = l; });
+    place(card, line, x != null ? x - 24 : line.left);
+    if (touch) card.querySelector(".note-open").focus({ preventScroll: true });
+  }
+  function hide(back) {
+    clearTimeout(openTimer); clearTimeout(closeTimer);
+    if (!on) return;
+    var a = on; on = null;
+    a.removeAttribute("aria-describedby");
+    if (back && card.contains(document.activeElement)) a.focus({ preventScroll: true });
+    card.hidden = true;
+  }
+  function hideSoon() { clearTimeout(openTimer); clearTimeout(closeTimer); closeTimer = setTimeout(hide, 180); }
+
+  [].forEach.call(document.querySelectorAll(".post-body a[href^='http']"), function (a) {
+    if (!refs[key(a.href)]) return;
+    a.addEventListener("pointerenter", function (e) {
+      if (e.pointerType !== "mouse") return;
+      clearTimeout(closeTimer); clearTimeout(openTimer);
+      if (on === a) return;
+      openTimer = setTimeout(function () { show(a, lastX, lastY); }, on ? 120 : 350);   // a short rest first, so reading past a link shows nothing
+    });
+    a.addEventListener("pointermove", function (e) { lastX = e.clientX; lastY = e.clientY; });
+    a.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hideSoon(); });
+    a.addEventListener("focus", function () { if (a.matches(":focus-visible") && performance.now() - touchAt > 1000) show(a); });
+    a.addEventListener("blur", function () { if (!card.contains(document.activeElement)) hideSoon(); });
+    a.addEventListener("click", function (e) {
+      if (performance.now() - touchAt > 1000) return;   // mouse and keyboard: the link opens as usual
+      e.preventDefault();
+      show(a, e.clientX, e.clientY, true);
+    });
+  });
+  card.addEventListener("pointerenter", function () { clearTimeout(closeTimer); });
+  card.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hideSoon(); });
+  card.addEventListener("focusout", function () { setTimeout(function () { if (on && !card.contains(document.activeElement)) hideSoon(); }, 0); });
+  document.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "touch" || e.pointerType === "pen") touchAt = performance.now();
+    if (on && !card.contains(e.target) && e.target.closest("a") !== on) hide();
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(true); });
+  addEventListener("resize", function () { hide(); });
+})();
+</script>
+<script>
 /* Back: returns to where you came from on this site (keeping your place), otherwise to the section this page belongs to */
 (function () {
   var b = document.querySelector(".site-back"); if (!b) return;
@@ -1333,6 +1542,46 @@ addEventListener("pagereveal", function (e) {
     try { same = ref && new URL(ref).origin === location.origin && new URL(ref).pathname !== location.pathname; } catch (err) {}
     if (same && history.length > 1) { e.preventDefault(); history.back(); }
   });
+})();
+</script>
+<script>
+/* Google Ads: the round-by-round chart switches between revenue, profit and ROAS.
+   The figures are read from the results table under it, so the chart and the table can't disagree. */
+(function () {
+  var fig = document.getElementById("by-round"), table = document.getElementById("round-table");
+  if (!fig || !table) return;
+  var heads = [].map.call(table.querySelectorAll("thead th"), function (h) { return h.textContent.trim(); });
+  function column(name) {
+    var i = heads.indexOf(name);
+    return [].map.call(table.querySelectorAll("tbody tr"), function (r) { return parseFloat(r.cells[i].textContent.replace(/[$,]/g, "")); });
+  }
+  function thousands(n) { return "$" + (n / 1000).toFixed(1) + "k"; }
+  var VIEWS = [
+    { name: "Revenue", show: thousands, note: "Revenue in each of the seven rounds." },
+    { name: "Profit", show: thousands, note: "Profit in each of the seven rounds: revenue minus ad cost." },
+    { name: "ROAS", show: function (n) { return n.toFixed(2); }, note: "Revenue for every $1 of ad spend in each round." }
+  ];
+  if (VIEWS.some(function (v) { return heads.indexOf(v.name) < 0; })) return;
+  var title = fig.querySelector(".chart-title"), cap = fig.querySelector("figcaption"), items = fig.querySelectorAll(".cols li");
+  var group = document.createElement("div");
+  group.className = "choices"; group.setAttribute("role", "group"); group.setAttribute("aria-label", "Show in the chart");
+  VIEWS.forEach(function (v, i) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "choice"; b.textContent = v.name; b.setAttribute("aria-pressed", i ? "false" : "true");
+    b.addEventListener("click", function () {
+      var data = column(v.name), top = Math.max.apply(null, data);
+      [].forEach.call(group.children, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      title.textContent = v.name + " by round"; cap.textContent = v.note;
+      [].forEach.call(items, function (li, k) {
+        li.querySelector(".col-bar").style.setProperty("--v", (data[k] / top).toFixed(4));
+        li.querySelector(".col-value").textContent = v.show(data[k]);
+      });
+    });
+    group.appendChild(b);
+  });
+  cap.setAttribute("aria-live", "polite");
+  title.insertAdjacentElement("afterend", group);
+  fig.classList.add("is-live");
 })();
 </script>
 </body>
