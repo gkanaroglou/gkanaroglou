@@ -21,6 +21,26 @@ George Kanaroglou is a marketing professional working between London and Athens.
 - [Αρχική σελίδα](https://georgekanaroglou.com/el): the same page in Greek
 - [Privacy policy](https://georgekanaroglou.com/privacy.html), [Cookies policy](https://georgekanaroglou.com/cookies.html) and [Terms of use](https://georgekanaroglou.com/terms.html)
 
+## Projects
+
+- [Athlete social media analytics: Sophia Flörsch](https://georgekanaroglou.com/work/social-pulse.html): A weekly and monthly reporting system that showed racing driver Sophia Flörsch’s team what reached the right fans, fitted her brand and helped her sponsors.
+- [Measuring luxury brand campaigns: a Cartier project](https://georgekanaroglou.com/work/cartier.html): A measurement system for Cartier’s US marketing team, built to show what its awareness and desirability campaigns deliver.
+- [Jaguar rebrand case study: why it angered fans](https://georgekanaroglou.com/work/jaguar.html): A memo to Jaguar’s creative chief: why the 2024 rebrand went wrong, step by step, and a plan to win people back.
+- [Customer review analysis example: a luxury hotel](https://georgekanaroglou.com/work/royal-grand.html): Reading a luxury hotel’s reviews by type of guest, then planning a campaign with a different message for each.
+- [Google Ads example: growing a bag brand’s sales](https://georgekanaroglou.com/work/google-ads.html): Seven simulated rounds running Google Ads for a bag brand. Sales grew from about $4,100 to $61,700.
+- [Keyword bidding example: splitting $100 a day](https://georgekanaroglou.com/work/keywords.html): A worked example of keyword bidding: how to split $100 a day across five search terms, and why one of them should be switched off.
+- [A/B testing example: when a big win is mostly noise](https://georgekanaroglou.com/work/testing.html): Why a channel that looks weak can be doing real work, and why a test that looks like a big win can be mostly noise.
+- [Customer segmentation example: a new banking app](https://georgekanaroglou.com/work/lumibank.html): A customer segmentation example: interviews and a survey of 180 people, turned into a clear choice of who to target first and what to launch with.
+- [Bass model example: forecasting an AI gadget’s sales](https://georgekanaroglou.com/work/halo.html): A worked Bass model example: how sales of a new AI gadget would build year by year, what it means for production, and the launch price.
+- [Value-based pricing example: an AI chat tool](https://georgekanaroglou.com/work/clickassist.html): The tool cost $399 a month. For one online shop, it was worth about $218,000 a month. Below are the calculations, and what they mean for the price.
+- [Conjoint analysis example: pricing a smart blanket](https://georgekanaroglou.com/work/blanket.html): A worked conjoint analysis example: 150 people rated different versions at different prices. The best answer was a two-product line.
+
+## Articles
+
+- [Why is analogue technology making a comeback?](https://georgekanaroglou.com/articles/analogue-comeback.html): Why people are choosing film cameras and flip phones over the easy option, and what brands can learn from it.
+- [Why are podcasts so popular? The psychology of loyalty](https://georgekanaroglou.com/articles/podcast-loyalty.html): Attention is scarce, yet long-form podcasts keep growing. How the mind makes room for them, and why listeners stay loyal.
+- [Does familiarity make us blind to risk?](https://georgekanaroglou.com/articles/familiarity-and-risk.html): Repetition turns anxiety into comfort. That helps where feedback is quick and clear, and hides real danger where it is slow or noisy.
+
 ## Contact
 
 - Email: hello at georgekanaroglou.com
