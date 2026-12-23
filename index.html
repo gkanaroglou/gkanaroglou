@@ -466,9 +466,23 @@
   @media (any-hover: hover) and (any-pointer: fine) { .work-more:hover { color: var(--paper); background: var(--black); } }
 
   /* Plain structure: a heading per kind of work, then one line per project */
-  .opening .contact-title { max-width: 15ch; font-size: clamp(2.5rem, 5.4vw, 4.75rem); line-height: .95; }
-  .opening .contact-lede { max-width: 38ch; }
-  html[lang="el"] .opening .contact-title { max-width: 19ch; font-size: clamp(2.25rem, 4.2vw, 3.6rem); }
+  /* The text and the card read as one block: the headline starts level with the card's top and the last line ends level with its bottom.
+     Each promise has its own line on wide screens. On narrower ones the headline wraps by itself. */
+  .opening .contact-title { max-width: 16ch; margin-left: -.02em; font-size: clamp(2.5rem, 5.4vw, 3.75rem); line-height: 1; letter-spacing: -.035em; word-spacing: .04em; }
+  .opening .contact-title span { display: inline; }
+  .opening .contact-lede { max-width: 58ch; margin-top: 1.35rem; font-size: 1.125rem; font-weight: 500; line-height: 1.5; }
+  .contact-ask { margin-top: 1rem; font-size: 1.125rem; font-weight: 700; line-height: 1.45; }
+  html[lang="el"] .opening .contact-title { max-width: 19ch; font-size: clamp(2.1rem, 4.2vw, 2.9rem); line-height: 1.04; }
+  @media (min-width: 1000px) {
+    .opening { grid-template-columns: calc((100% - var(--content)) / 2) calc(var(--content) * .575) minmax(0, 1fr); }
+    .opening-head, .opening-copy { padding-block: clamp(3rem, 6vw, 5.5rem); }
+    .opening-head { padding-right: 2rem; }
+    .opening-copy { padding-left: 1.5rem; }
+    .opening .contact-title, html[lang="el"] .opening .contact-title { max-width: none; }
+    .opening .contact-title { font-size: clamp(2.9rem, 4.6vw, 3.75rem); }
+    html[lang="el"] .opening .contact-title { font-size: clamp(2.1rem, 3.3vw, 2.5rem); line-height: 1.04; }   /* four lines in Greek, sized to stay level with the card */
+    .opening .contact-title span { display: block; }
+  }
   .work-groups { list-style: none; }
   .work-group + .work-group { margin-top: clamp(2rem, 4vw, 3rem); }
   .work-group-title { margin-bottom: .6rem; font-size: 1rem; font-weight: 800; letter-spacing: -.01em; }
@@ -964,8 +978,9 @@
 <main id="main">
   <section class="opening">
     <div class="opening-head" id="contact">
-      <h1 class="contact-title">I help brands stand out, sell more and set the right price.</h1>
-      <p class="contact-lede">I’m George Kanaroglou, a marketer with an MSc in Marketing from the London School of Economics. I combine data science and behavioural science to understand consumers, then turn that into campaigns that hit the KPIs. Want to work together? Turn the card over.</p>
+      <h1 class="contact-title"><span>I help brands stand out,</span> <span>sell more and</span> <span>set the right price.</span></h1>
+      <p class="contact-lede">I’m George Kanaroglou, a marketer with an MSc in Marketing from the London School of Economics. I combine data science and behavioural science to understand consumers, then turn that into campaigns that hit the KPIs.</p>
+      <p class="contact-ask">Want to work together? Turn the card over.</p>
     </div>
     <div class="opening-copy">
       <!-- Business card, from the brand book: the short form on the front, the details on the back -->
