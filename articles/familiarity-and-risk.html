@@ -322,7 +322,9 @@
   /* The card: 85 x 55, like a real one. Click or tap to turn it over. */
   .card-scene { container-type: inline-size; width: 100%; aspect-ratio: 85 / 55; perspective: 1600px; }
   @media (max-width: 359px) { .card-scene { aspect-ratio: 85 / 62; } }   /* the smallest phones: a touch taller, so the back's buttons always fit */
-  .card-scene { cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .opening-head, .opening-copy, .card-scene { cursor: pointer; }   /* a click anywhere around the card turns it */
+  .card-scene { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .card-scene:has(.is-flipped) { cursor: grab; }   /* the back only turns by dragging; its links and buttons keep the hand */
   .card-scene.is-dragging { cursor: grabbing; }
   .card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 600ms var(--ease-in-out); }
   .card.is-flipped { transform: rotateY(180deg); }
@@ -405,7 +407,8 @@
     .card-back { opacity: 0; }
     .card.is-flipped .card-front { opacity: 0; }
     .card.is-flipped .card-back { opacity: 1; }
-    .card-scene { cursor: pointer; }
+    .card-scene, .card-scene:has(.is-flipped) { cursor: default; }   /* no dragging with reduced motion */
+    .card-scene:not(:has(.is-flipped)) { cursor: pointer; }
     .card-hint-icon { transition: none; }
   }
 
@@ -520,27 +523,6 @@
   @media (any-hover: hover) and (any-pointer: fine) {
     .consent .btn:hover { color: #000; background: var(--paper); border-color: var(--paper); }
   }
-
-  /* ---------- Cursor: a black square with a Paper edge, so it shows on every colour ----------
-     Over links and buttons it becomes an orange block; over the card, a "Turn over" label.
-     Mouse and trackpad only, and only once the script has started, so touch and keyboard are untouched. */
-  html.has-cursor, html.has-cursor * { cursor: none !important; }
-  .cursor {
-    position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none;
-    display: flex; align-items: center; justify-content: center; gap: .35rem;
-    width: 14px; height: 14px; overflow: hidden; white-space: nowrap;
-    color: #000; background: var(--black); border: 2px solid var(--paper);
-    font: 800 .8125rem/1 var(--font);
-    transition: width 180ms var(--ease-out), height 180ms var(--ease-out), background-color 120ms ease, border-color 120ms ease, opacity 150ms ease;
-  }
-  .cursor.is-out { opacity: 0; }
-  .cursor.is-link { width: 22px; height: 22px; background: var(--orange); border-color: #000; }
-  .cursor.is-card { width: 8.5rem; height: 2.5rem; background: var(--paper); border: 3px solid #000; }
-  .cursor.is-drag { width: 5.5rem; }
-  .cursor-label { display: none; align-items: center; gap: .35rem; }
-  .cursor.is-card .cursor-label { display: inline-flex; }
-  .cursor-icon { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
-  @media (prefers-reduced-motion: reduce) { .cursor { transition: none; } }
 
   /* ---------- Moving between pages: the header stays put, the page crossfades ---------- */
   @view-transition { navigation: auto; }
@@ -764,6 +746,113 @@
   /* Higher contrast when the system asks for it: grey text becomes black */
   @media (prefers-contrast: more) { :root { --muted: #000; } }
 
+  /* ---------- On this page ----------
+     Wide screens: at the top of the sidebar. Small screens: a closed panel above the text. */
+  .toc ol { list-style: none; }
+  .toc-wide ol { margin-top: .25rem; }
+  .toc-wide li a[aria-current] { font-weight: 800; border-left-color: var(--orange); }
+  .side .toc-wide li a { display: block; padding: .35rem 0 .35rem .65rem; color: var(--black); font-size: .95rem; font-weight: 600; line-height: 1.3; text-decoration: none; border-left: 3px solid var(--concrete); }
+  .side .toc-wide li a[aria-current] { font-weight: 800; border-left-color: var(--orange); }
+  .toc-small { display: none; }
+  .toc-small details { border-block: 3px solid var(--black); }
+  .toc-small summary { display: flex; align-items: center; justify-content: space-between; min-height: 3.25rem; font-weight: 800; cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; }
+  .toc-small summary::-webkit-details-marker { display: none; }
+  .toc-small summary:focus-visible { outline: 3px solid var(--black); outline-offset: 3px; }
+  .toc-small details[open] .index-plus { transform: rotate(45deg); }
+  .toc-small ol { padding-bottom: .5rem; }
+  .toc-small li { border-top: 1px solid var(--concrete); }
+  .toc-small li a { display: flex; align-items: center; min-height: 44px; padding-block: .35rem; color: var(--black); font-weight: 600; line-height: 1.3; text-decoration: none; }
+  .toc-small li a:active { opacity: .7; }
+  @media (max-width: 900px) {
+    .toc-small { display: block; }
+    .toc-wide { display: none; }
+    .toc-wide + .side-block { margin-top: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .toc .index-plus { transition: none; } }
+
+  /* ---------- Notes: definitions of terms and previews of sources ---------- */
+  /* A term has a dotted rule, so it never looks like a link */
+  .term { padding: 0; color: inherit; background: none; border: 0; font: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; cursor: help;
+    text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: currentColor; transition: text-decoration-color 150ms ease; }
+
+  .note { position: absolute; z-index: 4; inset: auto; width: min(21rem, 100vw - 1.5rem); margin: 0; padding: .85rem 1rem .95rem; color: var(--black); background: var(--paper); border: 3px solid var(--black); font-size: .9375rem; font-weight: 500; line-height: 1.4; text-align: left; }
+  .note[hidden] { display: none; }
+  .note p { margin: 0; }
+  .note .note-title { margin-bottom: .3rem; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; }
+  .note .note-where { color: var(--muted); }
+  .note.is-placing { visibility: hidden; }
+  .note-open { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -.5rem; font-weight: 800; text-underline-offset: 3px; }
+  .note-open:active { opacity: .7; }
+  /* Browsers without popovers: the term reads as ordinary text */
+  @supports not selector(:popover-open) { .term-note { display: none; } .term { pointer-events: none; text-decoration: none; } }
+  @media (any-hover: hover) and (any-pointer: fine) { .term:hover { text-decoration-color: var(--orange); } }
+  @media (prefers-reduced-motion: no-preference) { .note:not(.is-placing) { animation: note-in 150ms var(--ease-out); } @keyframes note-in { from { opacity: 0; } } }
+  @media print { .toc, .note { display: none; } }
+
+  /* ---------- Figures, full size ----------
+     Fits the figure to the screen. On a phone it stays large enough to read and scrolls sideways instead. */
+  .post figure > a { cursor: zoom-in; }
+  .post figcaption a { display: inline; }   /* source links in captions stay in the sentence */
+  .fig-dialog { max-width: calc(100vw - 1.5rem); max-height: calc(100dvh - 1.5rem); margin: auto; padding: 0 1rem 1rem; color: var(--black); background: var(--paper); border: 3px solid var(--black); overflow: hidden; }
+  .fig-dialog::backdrop { background: rgba(0, 0, 0, .75); }
+  .fig-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .fig-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; padding-block: .5rem; }
+  .fig-caption { padding-top: .65rem; font-size: .95rem; font-weight: 700; line-height: 1.35; contain: inline-size; flex: 1; }
+  .fig-close { flex-shrink: 0; min-height: 44px; padding: 0 .25rem; color: var(--black); background: none; border: 0; font-size: .95rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .fig-close:active { opacity: .7; }
+  .fig-scroll { overflow: auto; overscroll-behavior: contain; }
+  .fig-scroll:focus-visible { outline: 3px solid var(--black); outline-offset: -3px; }
+  .fig-scroll img { display: block; height: auto; background: #fff; width: min(max(var(--w), 62rem), 100vw - 4rem, (100dvh - 8.5rem) * var(--ratio)); }
+  html:has(.fig-dialog[open]) { overflow: hidden; }
+  @media (max-width: 640px) { .fig-scroll img { width: max(100vw - 4rem, min(var(--w), 44rem)); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .fig-dialog[open] { animation: fig-in 200ms var(--ease-out); }
+    @keyframes fig-in { from { opacity: 0; transform: scale(.98); } }
+  }
+
+  /* ---------- Charts you can change: a slider or a set of buttons, the key figures, and the bars ---------- */
+  .chart[hidden] { display: none; }
+  .control { margin-top: .9rem; }
+  .control-label { display: flex; align-items: baseline; justify-content: space-between; gap: .1rem 1rem; font-size: .95rem; font-weight: 700; }
+  .control-label output { font-size: 1.35rem; font-weight: 900; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: grab; touch-action: pan-y; }
+  .range:active { cursor: grabbing; }
+  .range::-webkit-slider-runnable-track { height: 4px; background: var(--black); }
+  .range::-moz-range-track { height: 4px; background: var(--black); }
+  .range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11px; background: var(--orange); border: 3px solid var(--black); }
+  .range::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; background: var(--orange); border: 3px solid var(--black); border-radius: 0; }
+  .range:focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
+  .range-ends { display: flex; justify-content: space-between; margin-top: -.35rem; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+  .range-reset { min-height: 44px; padding: 0; color: var(--black); background: none; border: 0; font-size: .875rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .range-reset:active { opacity: .7; }
+  .range-reset[disabled] { visibility: hidden; }
+
+  .readout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem clamp(1rem, 3vw, 2rem); margin-top: .5rem; }
+  .readout div { display: flex; flex-direction: column; justify-content: space-between; padding-top: .5rem; border-top: 3px solid var(--black); }
+  .readout dt { font-size: .8125rem; font-weight: 700; line-height: 1.25; }
+  .readout dd { margin: .15rem 0 0; font-size: clamp(1.25rem, 3.4vw, 1.75rem); font-weight: 900; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+  .choices { display: flex; flex-wrap: wrap; margin-top: .75rem; }
+  .choice { min-height: 44px; padding: .4rem 1.1rem; color: var(--black); background: none; border: 2px solid var(--black); font-size: .95rem; font-weight: 700; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
+  .choice + .choice { margin-left: -2px; }
+  .choice[aria-pressed="true"] { color: var(--paper); background: var(--black); }
+  .choice:focus-visible { position: relative; z-index: 1; }
+  @media (any-hover: hover) and (any-pointer: fine) { .choice[aria-pressed="false"]:hover { background: var(--concrete); } }
+
+  /* Bars that move when you change something */
+  .is-live .col-bar { transition: height 250ms var(--ease-out); }
+  .is-live .hb-fill { transition: width 250ms var(--ease-out); }
+  /* Column charts are lists too: keep the text-list indent and width off them, so they line up with everything else */
+  .post-body ol.cols { max-width: none; margin: 1rem 0 0; }
+  .post-body ol.cols li { margin-top: 0; padding-left: 0; }
+  /* The orange line across each column is the original forecast, to compare with */
+  .post-body ol.cols-compare { height: 11rem; margin-bottom: 1.6rem; padding-top: 0; }
+  .cols-compare li { height: 100%; }
+  .cols-compare .col-bar { height: calc(var(--v) * 100%); }
+  .cols-compare .col-was { position: absolute; left: -.1rem; right: -.1rem; bottom: calc(var(--was) * 100%); height: 4px; margin-bottom: -2px; background: var(--orange); }
+  @media (max-width: 520px) { .post-body ol.cols-compare { gap: .2rem; } .readout dt { font-size: .75rem; } }
+  @media (prefers-reduced-motion: reduce) { .is-live .col-bar, .is-live .hb-fill { transition: none; } }
+
   /* Header: Work and Articles are plain links to their sections. Project and article pages add a Back button,
      always in view in the sticky header; on phones it replaces the two links to save room. */
   .site-back { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; color: var(--black); font-size: .95rem; font-weight: 800; text-decoration: none; border-bottom: 3px solid transparent; transition: border-color 150ms ease; }
@@ -775,7 +864,6 @@
     .site-link { font-size: .875rem; }
     .site-nav.has-back .site-link { display: none; }
   }
-
 </style>
 <script type="application/ld+json">
 {
@@ -816,6 +904,7 @@
     <button type="button" class="btn" data-consent="save" hidden>Save choices</button>
   </div>
 </div>
+
 <header class="top">
   <div class="wrap">
     <nav class="site-nav has-back" aria-label="Site"><a class="site-back" href="/#articles">Back</a><a class="site-link" href="/#work">Work</a><a class="site-link" href="/#articles">Articles</a></nav>
@@ -827,6 +916,7 @@
     </a>
   </div>
 </header>
+
 <script>
 /* GK grows into the full Gkanaroglou wordmark: on every page load, including a refresh,
    and whenever a mouse rests on it. It only grows when the full name has room beside the links. */
@@ -868,6 +958,7 @@
 </script>
 
 <div class="read-progress" aria-hidden="true"></div>
+
 <main id="main">
   <header class="mast"><div class="wrap">
     <a class="mast-back" href="/#articles">All articles</a>
@@ -877,56 +968,57 @@
     <p class="mast-meta">By George Kanaroglou. 3 min read. Written for MG404 Consumer Insights: Behavioural Fundamentals, on my MSc Marketing at LSE.</p>
   </div></header>
   <div class="wrap page-layout">
+    <nav class="toc toc-small" aria-label="On this page"><details><summary>On this page<span class="index-plus" aria-hidden="true"></span></summary><ol><li><a href="#familiarity-feels-like-safety">Familiarity feels like safety</a></li><li><a href="#the-past-slowly-starts-to-look-safer">The past slowly starts to look safer</a></li><li><a href="#when-feedback-stops-teaching-us">When feedback stops teaching us</a></li><li><a href="#so-can-familiarity-make-us-blind-to-risk">So, can familiarity make us blind to risk?</a></li><li><a href="#refs-title">References</a></li></ol></details></nav>
     <article class="post">
       <div class="post-body">
 <p><a href="https://doi.org/10.1207/s15327957pspr0803_1">The first time we encounter a new situation, it often feels tense and uncertain. After a while, the same situation can feel almost relaxed. Repetition turns anxiety into comfort, and what once felt risky begins to feel routine.</a></p>
 <p>At the same time, many of the biggest risks in modern life remain objectively dangerous. Finance, health, social media, careers and even relationships are full of uncertainty and potential harm. <a href="https://doi.org/10.1037/h0022681">However, people often become more willing to ignore risks the more familiar a situation becomes.</a></p>
 <p class="post-question">If familiarity reduces emotional uncertainty and makes situations feel safe, can it also make us ignore real risks, especially when feedback is noisy and outcomes are ambiguous?</p>
 
-<h2>Familiarity feels like safety</h2>
+<h2 id="familiarity-feels-like-safety">Familiarity feels like safety</h2>
 <p>People rarely judge risk by calculating probabilities. Most of the time, they replace that harder question with easier, feeling-based ones: <em><a href="https://doi.org/10.1016/j.ejor.2005.04.006">Do I feel comfortable here? Does this seem familiar? Have I done this before without problems?</a> <a href="https://www.jstor.org/stable/26059056">Do other people seem relaxed about it?</a></em> These cues quietly stand in for careful evaluation.</p>
 <p><a href="https://doi.org/10.1207/s15327957pspr0804_3">Once something feels easy to process, it starts to feel safe, and that ease itself reduces the motivation to question it.</a></p>
 <p><a href="https://doi.org/10.1037/h0022681">As something becomes familiar, emotional arousal declines</a>. <a href="https://doi.org/10.1016/j.ejor.2005.04.006">There is no alert, no emotional spike and no conscious checking for danger</a>. What once felt tense or uncertain becomes emotionally neutral. Even if nothing objective has changed, the same situation now <a href="https://doi.org/10.1037/0022-3514.63.4.545">feels less risky simply because it feels easier, smoother and more normal.</a></p>
 <p><a href="https://www.jstor.org/stable/26059056">At the same time, each previous choice makes the next one feel easier to justify. Having already acted once, continuing starts to feel more consistent than stopping.</a></p>
 
-<h2>The past slowly starts to look safer</h2>
+<h2 id="the-past-slowly-starts-to-look-safer">The past slowly starts to look safer</h2>
 <p><a href="https://doi.org/10.1111/1467-8721.00192">Close calls blur, near-misses lose their sharp edges, and what remains is a soft summary of experience</a>: “it usually works”, “nothing bad normally happens”. And <a href="https://doi.org/10.2307/2489168">if failures are rare or unremarkable, they become harder to recall. That absence of recall quietly feels like evidence of safety.</a></p>
 
-<h2>When feedback stops teaching us</h2>
+<h2 id="when-feedback-stops-teaching-us">When feedback stops teaching us</h2>
 <p><a href="https://doi.org/10.1037/h0026741">In stable environments with clear feedback, familiarity often improves judgement. Repetition builds expertise</a>. <a href="https://doi.org/10.1037/h0022681">Habit reduces cognitive strain</a>. <a href="https://doi.org/10.1037/rev0000100">Surgeons, pilots and experienced drivers are usually better at spotting danger in familiar contexts, not worse</a>. <a href="https://doi.org/10.1037/h0026741">In these settings, mistakes are visible, consequences are immediate and learning is hard to avoid.</a></p>
 <figure>
-  <img src="/assets/familiarity-and-risk/figure-1.webp" width="1400" height="722" loading="lazy" decoding="async" alt="Clear outcomes. Touch a hot pan and you get burned. Run on wet tiles and you slip. These are negative experiences, unlikely to be repeated. Drink water and you feel refreshed. Eat food and you feel less hungry. These are positive experiences, likely to be repeated. The feedback is quick and consistent.">
+  <a href="/assets/familiarity-and-risk/figure-1.webp" target="_blank" rel="noopener"><img src="/assets/familiarity-and-risk/figure-1.webp" width="1400" height="722" loading="lazy" decoding="async" alt="Clear outcomes. Touch a hot pan and you get burned. Run on wet tiles and you slip. These are negative experiences, unlikely to be repeated. Drink water and you feel refreshed. Eat food and you feel less hungry. These are positive experiences, likely to be repeated. The feedback is quick and consistent."><span class="sr-only"> (open full size)</span></a>
   <figcaption>Figure 1. A clear feedback loop.</figcaption>
 </figure>
 <p><a href="https://doi.org/10.1016/j.jfineco.2017.03.006">But many real-world systems are nothing like that. In these noisy environments, bad decisions can still succeed, good decisions can still fail, and</a> <a href="https://doi.org/10.1002/sdr.427">outcomes arrive late, inconsistently or unclearly. When cause and effect drift apart like this, experience stops being a reliable teacher.</a></p>
 <figure>
-  <img src="/assets/familiarity-and-risk/figure-2.webp" width="1400" height="904" loading="lazy" decoding="async" alt="Ambiguous outcomes. Cheating once on an exam can lead to a better future, a higher grade and a better reputation, or to a worse future, expulsion and a worse reputation. A company cutting corners can see lower costs, more jobs and higher revenue, or bankruptcy, job losses and reputational damage. Feedback takes a long time, luck plays a part and the results are inconsistent.">
+  <a href="/assets/familiarity-and-risk/figure-2.webp" target="_blank" rel="noopener"><img src="/assets/familiarity-and-risk/figure-2.webp" width="1400" height="904" loading="lazy" decoding="async" alt="Ambiguous outcomes. Cheating once on an exam can lead to a better future, a higher grade and a better reputation, or to a worse future, expulsion and a worse reputation. A company cutting corners can see lower costs, more jobs and higher revenue, or bankruptcy, job losses and reputational damage. Feedback takes a long time, luck plays a part and the results are inconsistent."><span class="sr-only"> (open full size)</span></a>
   <figcaption>Figure 2. An ambiguous feedback loop.</figcaption>
 </figure>
 <figure>
-  <img src="/assets/familiarity-and-risk/figure-3.webp" width="1400" height="524" loading="lazy" decoding="async" alt="A risky stock trade loses everything, the trader doubles down and recovers, which feels positive and is likely to be repeated. The same risky trade loses everything again, the trader doubles down and loses more, and gets stuck in a spiral.">
+  <a href="/assets/familiarity-and-risk/figure-3.webp" target="_blank" rel="noopener"><img src="/assets/familiarity-and-risk/figure-3.webp" width="1400" height="524" loading="lazy" decoding="async" alt="A risky stock trade loses everything, the trader doubles down and recovers, which feels positive and is likely to be repeated. The same risky trade loses everything again, the trader doubles down and loses more, and gets stuck in a spiral."><span class="sr-only"> (open full size)</span></a>
   <figcaption>Figure 3. How it can quickly turn south: a real example from Barings Bank. <a href="https://www.theguardian.com/business/from-the-archive-blog/2015/feb/24/nick-leeson-barings-bank-1995-20-archive">Read more in The Guardian</a>.</figcaption>
 </figure>
 <p><a href="https://www.jstor.org/stable/2729218">Human cognition is scarce</a>, and <a href="https://doi.org/10.1016/B978-0-12-387691-1.00002-8">under time pressure people lean even more heavily on what feels known and proven. Doubt starts to feel inefficient, and reflection feels like delay.</a> <a href="https://doi.org/10.1207/s15327957pspr0803_1">People move too fast to notice that their judgement needs updating.</a></p>
 <figure>
-  <img src="/assets/familiarity-and-risk/figure-4.webp" width="1400" height="470" loading="lazy" decoding="async" alt="Drilling operations under time and cost pressure. Warning signs appear and are waved away, and the rig stays stable, which feels positive and is likely to be repeated. Warning signs persist and are waved away again, ending in a catastrophic blowout. The company has been recovering since 2010.">
+  <a href="/assets/familiarity-and-risk/figure-4.webp" target="_blank" rel="noopener"><img src="/assets/familiarity-and-risk/figure-4.webp" width="1400" height="470" loading="lazy" decoding="async" alt="Drilling operations under time and cost pressure. Warning signs appear and are waved away, and the rig stays stable, which feels positive and is likely to be repeated. Warning signs persist and are waved away again, ending in a catastrophic blowout. The company has been recovering since 2010."><span class="sr-only"> (open full size)</span></a>
   <figcaption>Figure 4. Another real example: BP’s Deepwater Horizon. <a href="https://www.bbc.com/future/article/20240905-have-we-improved-oil-spill-clean-ups-since-bp-deepwater-horizon">Read more on the BBC</a>.</figcaption>
 </figure>
 <p><a href="https://www.jstor.org/stable/26059056">At the same time, people take cues from what everyone else seems to be doing. If others appear to be succeeding with the same risky behaviour, that behaviour begins to feel socially validated.</a></p>
 <p><a href="https://doi.org/10.2307/2489168">Over time, the absence of failure begins to feel like evidence of safety.</a> Confidence grows faster than competence, and <a href="https://doi.org/10.1016/j.jebo.2012.08.006">overconfidence appears precisely where people are most exposed</a>.</p>
 
-<h2>So, can familiarity make us blind to risk?</h2>
+<h2 id="so-can-familiarity-make-us-blind-to-risk">So, can familiarity make us blind to risk?</h2>
 <p>In stable environments, familiarity sharpens judgement, reduces effort and genuinely makes people safer. But in noisier systems, where feedback is delayed or misleading, the same sense of ease can become deceptive.</p>
 <p>Comfort starts to reflect familiarity rather than accuracy. The challenge is recognising when experience is guiding us, and when it is quietly drifting out of sync with the world we are in.</p>
       </div>
-      <section class="post-refs" aria-labelledby="refs-title"><h2 id="refs-title">References</h2><ol><li>Bornstein, R. F., &amp; D’Agostino, P. R. (1992). Stimulus recognition and the mere exposure effect. <em>Journal of Personality and Social Psychology</em>, <em>63</em>(4), 545–552. <a href="https://doi.org/10.1037/0022-3514.63.4.545">https://doi.org/10.1037/0022-3514.63.4.545</a></li><li>Brainerd, C. J., &amp; Reyna, V. F. (2002). Fuzzy-Trace theory and false memory. <em>Current Directions in Psychological Science</em>, <em>11</em>(5), 164–169. <a href="https://doi.org/10.1111/1467-8721.00192">https://doi.org/10.1111/1467-8721.00192</a></li><li>Cialdini, R. B. (2001). The science of persuasion. <em>Scientific American</em>, <em>284</em>(2), 76–81. <a href="https://www.jstor.org/stable/26059056">https://www.jstor.org/stable/26059056</a></li><li>Conlisk, J. (1996). Why bounded rationality? <em>Journal of Economic Literature</em>, <em>34</em>(2), 669–700. <a href="https://www.jstor.org/stable/2729218">https://www.jstor.org/stable/2729218</a></li><li>Folkes, V. S. (1988). The availability heuristic and perceived risk. <em>Journal of Consumer Research</em>, <em>15</em>(1), 13–23. <a href="https://doi.org/10.2307/2489168">https://doi.org/10.2307/2489168</a></li><li>Gilovich, T., Griffin, D. W., &amp; Kahneman, D. (2007). <em>Heuristics and biases: The psychology of intuitive judgment</em> (pp. 49–81). Cambridge University Press.</li><li>Grossman, Z., &amp; Owens, D. (2012). An unlucky feeling: Overconfidence and noisy feedback. <em>Journal of Economic Behavior &amp; Organization</em>, <em>84</em>(2), 510–524. <a href="https://doi.org/10.1016/j.jebo.2012.08.006">https://doi.org/10.1016/j.jebo.2012.08.006</a></li><li>He, K. (2022). Mislearning from censored data: The gambler’s fallacy and other correlational mistakes in optimal‐stopping problems. <em>Theoretical Economics</em>, <em>17</em>(3), 1269–1312. <a href="https://doi.org/10.3982/te4657">https://doi.org/10.3982/te4657</a></li><li>Korteweg, A., &amp; Sorensen, M. (2017). Skill and luck in private equity performance. <em>Journal of Financial Economics</em>, <em>124</em>(3), 535–562. <a href="https://doi.org/10.1016/j.jfineco.2017.03.006">https://doi.org/10.1016/j.jfineco.2017.03.006</a></li><li>Logan, G. D. (2018). Automatic control: How experts act without thinking. <em>Psychological Review</em>, <em>125</em>(4), 453–485. <a href="https://doi.org/10.1037/rev0000100">https://doi.org/10.1037/rev0000100</a></li><li>Rahmandad, H., Repenning, N., &amp; Sterman, J. (2009). Effects of feedback delay on learning. <em>System Dynamics Review</em>, <em>25</em>(4), 309–338. <a href="https://doi.org/10.1002/sdr.427">https://doi.org/10.1002/sdr.427</a></li><li>Reber, R., Schwarz, N., &amp; Winkielman, P. (2004). Processing fluency and aesthetic pleasure: Is beauty in the perceiver’s processing experience? <em>Personality and Social Psychology Review</em>, <em>8</em>(4), 364–382. <a href="https://doi.org/10.1207/s15327957pspr0804_3">https://doi.org/10.1207/s15327957pspr0804_3</a></li><li>Rodrigues, J. (2015, February 24). <em>Twenty years ago, rogue trader Nick Leeson brought down Barings Bank</em>. The Guardian. <a href="https://www.theguardian.com/business/from-the-archive-blog/2015/feb/24/nick-leeson-barings-bank-1995-20-archive">https://www.theguardian.com/business/from-the-archive-blog/2015/feb/24/nick-leeson-barings-bank-1995-20-archive</a></li><li>Slovic, P., Finucane, M. L., Peters, E., &amp; MacGregor, D. G. (2007). The Affect Heuristic. <em>European Journal of Operational Research</em>, <em>177</em>(3), 1333–1352. <a href="https://doi.org/10.1016/j.ejor.2005.04.006">https://doi.org/10.1016/j.ejor.2005.04.006</a></li><li>Strack, F., &amp; Deutsch, R. (2004). Reflective and impulsive determinants of social behavior. <em>Personality and Social Psychology Review</em>, <em>8</em>(3), 220–247. <a href="https://doi.org/10.1207/s15327957pspr0803_1">https://doi.org/10.1207/s15327957pspr0803_1</a></li><li>Sweller, J. (2011). Cognitive load theory. <em>Psychology of Learning and Motivation</em>, <em>55</em>(1), 37–76. <a href="https://doi.org/10.1016/B978-0-12-387691-1.00002-8">https://doi.org/10.1016/B978-0-12-387691-1.00002-8</a></li><li>Thompson, R. F., &amp; Spencer, W. A. (1966). Habituation: A model phenomenon for the study of neuronal substrates of behavior. <em>Psychological Review</em>, <em>73</em>(1), 16–43. <a href="https://doi.org/10.1037/h0022681">https://doi.org/10.1037/h0022681</a></li><li>Timperley, J. (2024, September 6). <em>The biggest oil spill in US history: What we’ve learned since Deepwater Horizon</em>. BBC. <a href="https://www.bbc.com/future/article/20240905-have-we-improved-oil-spill-clean-ups-since-bp-deepwater-horizon">https://www.bbc.com/future/article/20240905-have-we-improved-oil-spill-clean-ups-since-bp-deepwater-horizon</a></li></ol></section>
+      <section class="post-refs" aria-labelledby="refs-title"><h2 id="refs-title">References</h2><ol><li>Adams, J. A. (1968). Response feedback and learning. <em>Psychological Bulletin</em>, <em>70</em>(6), 486–504. <a href="https://doi.org/10.1037/h0026741">https://doi.org/10.1037/h0026741</a></li><li>Bornstein, R. F., &amp; D’Agostino, P. R. (1992). Stimulus recognition and the mere exposure effect. <em>Journal of Personality and Social Psychology</em>, <em>63</em>(4), 545–552. <a href="https://doi.org/10.1037/0022-3514.63.4.545">https://doi.org/10.1037/0022-3514.63.4.545</a></li><li>Brainerd, C. J., &amp; Reyna, V. F. (2002). Fuzzy-Trace theory and false memory. <em>Current Directions in Psychological Science</em>, <em>11</em>(5), 164–169. <a href="https://doi.org/10.1111/1467-8721.00192">https://doi.org/10.1111/1467-8721.00192</a></li><li>Cialdini, R. B. (2001). The science of persuasion. <em>Scientific American</em>, <em>284</em>(2), 76–81. <a href="https://www.jstor.org/stable/26059056">https://www.jstor.org/stable/26059056</a></li><li>Conlisk, J. (1996). Why bounded rationality? <em>Journal of Economic Literature</em>, <em>34</em>(2), 669–700. <a href="https://www.jstor.org/stable/2729218">https://www.jstor.org/stable/2729218</a></li><li>Folkes, V. S. (1988). The availability heuristic and perceived risk. <em>Journal of Consumer Research</em>, <em>15</em>(1), 13–23. <a href="https://doi.org/10.2307/2489168">https://doi.org/10.2307/2489168</a></li><li>Gilovich, T., Griffin, D. W., &amp; Kahneman, D. (2007). <em>Heuristics and biases: The psychology of intuitive judgment</em> (pp. 49–81). Cambridge University Press.</li><li>Grossman, Z., &amp; Owens, D. (2012). An unlucky feeling: Overconfidence and noisy feedback. <em>Journal of Economic Behavior &amp; Organization</em>, <em>84</em>(2), 510–524. <a href="https://doi.org/10.1016/j.jebo.2012.08.006">https://doi.org/10.1016/j.jebo.2012.08.006</a></li><li>He, K. (2022). Mislearning from censored data: The gambler’s fallacy and other correlational mistakes in optimal‐stopping problems. <em>Theoretical Economics</em>, <em>17</em>(3), 1269–1312. <a href="https://doi.org/10.3982/te4657">https://doi.org/10.3982/te4657</a></li><li>Korteweg, A., &amp; Sorensen, M. (2017). Skill and luck in private equity performance. <em>Journal of Financial Economics</em>, <em>124</em>(3), 535–562. <a href="https://doi.org/10.1016/j.jfineco.2017.03.006">https://doi.org/10.1016/j.jfineco.2017.03.006</a></li><li>Logan, G. D. (2018). Automatic control: How experts act without thinking. <em>Psychological Review</em>, <em>125</em>(4), 453–485. <a href="https://doi.org/10.1037/rev0000100">https://doi.org/10.1037/rev0000100</a></li><li>Rahmandad, H., Repenning, N., &amp; Sterman, J. (2009). Effects of feedback delay on learning. <em>System Dynamics Review</em>, <em>25</em>(4), 309–338. <a href="https://doi.org/10.1002/sdr.427">https://doi.org/10.1002/sdr.427</a></li><li>Reber, R., Schwarz, N., &amp; Winkielman, P. (2004). Processing fluency and aesthetic pleasure: Is beauty in the perceiver’s processing experience? <em>Personality and Social Psychology Review</em>, <em>8</em>(4), 364–382. <a href="https://doi.org/10.1207/s15327957pspr0804_3">https://doi.org/10.1207/s15327957pspr0804_3</a></li><li>Rodrigues, J. (2015, February 24). <em>Twenty years ago, rogue trader Nick Leeson brought down Barings Bank</em>. The Guardian. <a href="https://www.theguardian.com/business/from-the-archive-blog/2015/feb/24/nick-leeson-barings-bank-1995-20-archive">https://www.theguardian.com/business/from-the-archive-blog/2015/feb/24/nick-leeson-barings-bank-1995-20-archive</a></li><li>Slovic, P., Finucane, M. L., Peters, E., &amp; MacGregor, D. G. (2007). The Affect Heuristic. <em>European Journal of Operational Research</em>, <em>177</em>(3), 1333–1352. <a href="https://doi.org/10.1016/j.ejor.2005.04.006">https://doi.org/10.1016/j.ejor.2005.04.006</a></li><li>Strack, F., &amp; Deutsch, R. (2004). Reflective and impulsive determinants of social behavior. <em>Personality and Social Psychology Review</em>, <em>8</em>(3), 220–247. <a href="https://doi.org/10.1207/s15327957pspr0803_1">https://doi.org/10.1207/s15327957pspr0803_1</a></li><li>Sweller, J. (2011). Cognitive load theory. <em>Psychology of Learning and Motivation</em>, <em>55</em>(1), 37–76. <a href="https://doi.org/10.1016/B978-0-12-387691-1.00002-8">https://doi.org/10.1016/B978-0-12-387691-1.00002-8</a></li><li>Thompson, R. F., &amp; Spencer, W. A. (1966). Habituation: A model phenomenon for the study of neuronal substrates of behavior. <em>Psychological Review</em>, <em>73</em>(1), 16–43. <a href="https://doi.org/10.1037/h0022681">https://doi.org/10.1037/h0022681</a></li><li>Timperley, J. (2024, September 6). <em>The biggest oil spill in US history: What we’ve learned since Deepwater Horizon</em>. BBC. <a href="https://www.bbc.com/future/article/20240905-have-we-improved-oil-spill-clean-ups-since-bp-deepwater-horizon">https://www.bbc.com/future/article/20240905-have-we-improved-oil-spill-clean-ups-since-bp-deepwater-horizon</a></li></ol></section>
       <nav class="post-more" aria-labelledby="more-title">
         <h2 id="more-title">More articles</h2>
         <ul><li><a href="/articles/analogue-comeback.html">The comeback of analogue technology.</a></li><li><a href="/articles/podcast-loyalty.html">Why we’re all listening.</a></li></ul>
         <a class="post-back" href="/#work">See my selected work</a>
       </nav>
     </article>
-    <aside class="side" aria-label="More articles and work"><div class="side-block"><p class="side-title"><a href="/#articles">Articles</a></p><ul><li><a href="/articles/analogue-comeback.html">The comeback of analogue technology</a></li><li><a href="/articles/podcast-loyalty.html">Why we’re all listening</a></li><li><a href="/articles/familiarity-and-risk.html" aria-current="page">Does familiarity make us blind to risk?</a></li></ul></div><div class="side-block"><p class="side-title"><a href="/#work">Selected work</a></p><p class="side-type">Client work</p><ul><li><a href="/work/social-pulse.html">Social Pulse</a></li><li><a href="/work/cartier.html">Cartier campaign measurement</a></li></ul><p class="side-type">Brand</p><ul><li><a href="/work/jaguar.html">Jaguar rebrand</a></li><li><a href="/work/royal-grand.html">Luxury hotel brand</a></li></ul><p class="side-type">Digital marketing</p><ul><li><a href="/work/google-ads.html">Google Ads growth</a></li><li><a href="/work/keywords.html">Search ad budget</a></li><li><a href="/work/testing.html">Testing what works</a></li></ul><p class="side-type">Customer research and forecasting</p><ul><li><a href="/work/lumibank.html">Banking app launch</a></li><li><a href="/work/halo.html">AI gadget forecast</a></li></ul><p class="side-type">Pricing</p><ul><li><a href="/work/clickassist.html">AI chat tool pricing</a></li><li><a href="/work/blanket.html">Smart blanket line-up</a></li></ul></div></aside>
+    <aside class="side" aria-label="More articles and work"><nav class="toc toc-wide side-block" aria-label="On this page"><p class="side-title">On this page</p><ol><li><a href="#familiarity-feels-like-safety">Familiarity feels like safety</a></li><li><a href="#the-past-slowly-starts-to-look-safer">The past slowly starts to look safer</a></li><li><a href="#when-feedback-stops-teaching-us">When feedback stops teaching us</a></li><li><a href="#so-can-familiarity-make-us-blind-to-risk">So, can familiarity make us blind to risk?</a></li><li><a href="#refs-title">References</a></li></ol></nav><div class="side-block"><p class="side-title"><a href="/#articles">Articles</a></p><ul><li><a href="/articles/analogue-comeback.html">The comeback of analogue technology</a></li><li><a href="/articles/podcast-loyalty.html">Why we’re all listening</a></li><li><a href="/articles/familiarity-and-risk.html" aria-current="page">Does familiarity make us blind to risk?</a></li></ul></div><div class="side-block"><p class="side-title"><a href="/#work">Selected work</a></p><p class="side-type">Client work</p><ul><li><a href="/work/social-pulse.html">Social Pulse</a></li><li><a href="/work/cartier.html">Cartier campaign measurement</a></li></ul><p class="side-type">Brand</p><ul><li><a href="/work/jaguar.html">Jaguar rebrand</a></li><li><a href="/work/royal-grand.html">Luxury hotel brand</a></li></ul><p class="side-type">Digital marketing</p><ul><li><a href="/work/google-ads.html">Google Ads growth</a></li><li><a href="/work/keywords.html">Search ad budget</a></li><li><a href="/work/testing.html">Testing what works</a></li></ul><p class="side-type">Customer research and forecasting</p><ul><li><a href="/work/lumibank.html">Banking app launch</a></li><li><a href="/work/halo.html">AI gadget forecast</a></li></ul><p class="side-type">Pricing</p><ul><li><a href="/work/clickassist.html">AI chat tool pricing</a></li><li><a href="/work/blanket.html">Smart blanket line-up</a></li></ul></div></aside>
   </div>
 </main>
 
@@ -956,8 +1048,6 @@ document.querySelectorAll("[data-mail-user]").forEach(function (a) {
   a.textContent = address;
 });
 </script>
-
-
 <script>
 /* Site analytics with consent. Data goes to George's own Google Sheet. */
 (function () {
@@ -1200,9 +1290,6 @@ document.querySelectorAll("[data-mail-user]").forEach(function (a) {
   else if (choice.analytics) sendView();
 })();
 </script>
-
-
-
 <script>
 /* Copy email buttons (on the card's back). Shown only where the browser allows copying. */
 (function () {
@@ -1228,49 +1315,6 @@ document.querySelectorAll("[data-mail-user]").forEach(function (a) {
       }, function () {});
     });
   });
-})();
-</script>
-<script>
-/* The Nu-Brutalism cursor. It follows the pointer exactly, with no lag, so it never feels slippery.
-   Over the card it says what will happen: "Turn over", or "Spin" while you drag. */
-(function () {
-  if (!window.matchMedia || !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) return;
-  var c = document.createElement("div");
-  c.className = "cursor is-out"; c.setAttribute("aria-hidden", "true");
-  var TURN = "Turn over", BACK = "Turn back", SPIN = "Spin";
-  c.innerHTML = '<span class="cursor-label"><svg class="cursor-icon" viewBox="0 0 24 24" focusable="false"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v5h-5"/></svg><span class="cursor-text"></span></span>';
-  document.body.appendChild(c);
-  document.documentElement.classList.add("has-cursor");
-  var text = c.querySelector(".cursor-text"), x = -100, y = -100, down = false, frame = 0, target = null;
-  function paint() {
-    frame = 0;
-    c.style.transform = "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%)" + (down ? " scale(.88)" : "");
-  }
-  function mode() {
-    var scene = target && target.closest && target.closest(".card-scene");
-    var card = scene && scene.querySelector(".card");
-    var onBackControl = target && target.closest && target.closest(".card-back a, .card-back button");
-    var dragging = scene && scene.classList.contains("is-dragging");
-    var onCard = scene && card && !card.classList.contains("is-flipped") && !onBackControl;
-    var isLink = !!(target && target.closest && target.closest("a[href], button, [role='button'], label"));
-    var inTile = !scene && !isLink && target && target.closest && target.closest(".opening-head, .opening-copy, .contact-copy, .contact-card-cell");
-    var tileCard = inTile && (inTile.closest(".opening, .contact") || document).querySelector(".card");
-    var tileBack = tileCard && tileCard.classList.contains("is-flipped");
-    c.classList.toggle("is-card", !!(onCard || dragging || inTile));
-    c.classList.toggle("is-drag", !!dragging);
-    text.textContent = dragging ? SPIN : (tileBack ? BACK : TURN);
-    c.classList.toggle("is-link", !onCard && !dragging && !inTile && isLink);
-  }
-  addEventListener("pointermove", function (e) {
-    if (e.pointerType !== "mouse") return;
-    x = e.clientX; y = e.clientY; target = e.target;
-    c.classList.remove("is-out"); mode();
-    if (!frame) frame = requestAnimationFrame(paint);
-  }, { passive: true });
-  addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") { down = true; paint(); } });
-  addEventListener("pointerup", function () { down = false; mode(); paint(); });
-  document.addEventListener("mouseleave", function () { c.classList.add("is-out"); });
-  document.addEventListener("click", function () { setTimeout(mode, 0); });   // the card may have just turned
 })();
 </script>
 <script>
@@ -1326,6 +1370,170 @@ addEventListener("pagereveal", function (e) {
   img.addEventListener("load", done, { once: true });
   img.addEventListener("error", done, { once: true });
 });
+</script>
+<script>
+/* On this page: marks the section you are reading, and closes the small-screen list once you pick a section.
+   The list itself is written by build.js from the page's headings, so it works without this script. */
+(function () {
+  var links = [].slice.call(document.querySelectorAll(".toc a"));
+  if (!links.length) return;
+  var heads = [].slice.call(document.querySelectorAll(".post-body h2[id], .post-refs h2[id]"));
+  var now = null, frame = 0;
+  function mark() {
+    frame = 0;
+    var line = innerHeight * 0.3, at = null;
+    heads.forEach(function (h) { if (h.getBoundingClientRect().top <= line) at = h; });
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) at = heads[heads.length - 1];
+    var id = at ? at.id : null;
+    if (id === now) return;
+    now = id;
+    links.forEach(function (a) {
+      if (a.getAttribute("href") === "#" + id) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+    });
+  }
+  addEventListener("scroll", function () { if (!frame) frame = requestAnimationFrame(mark); }, { passive: true });
+  addEventListener("resize", mark);
+  mark();
+  var box = document.querySelector(".toc-small details");
+  if (box) box.addEventListener("click", function (e) { if (e.target.closest("a")) box.open = false; });
+})();
+</script>
+<script>
+/* Figures open full size on the same page. Each figure is a plain link to its image, so without this script,
+   or with Ctrl or Cmd held, it still opens in a new tab. */
+(function () {
+  var links = [].slice.call(document.querySelectorAll(".post figure > a[href$='.webp']"));
+  if (!links.length || !window.HTMLDialogElement) return;
+  var d = document.createElement("dialog");
+  d.className = "fig-dialog"; d.setAttribute("aria-label", "Figure, full size");
+  d.innerHTML = '<div class="fig-top"><p class="fig-caption"></p><button type="button" class="fig-close">Close</button></div>' +
+    '<div class="fig-scroll" tabindex="0" role="region" aria-label="Figure"><img alt=""></div>';
+  document.body.appendChild(d);
+  var img = d.querySelector("img"), cap = d.querySelector(".fig-caption"), scroll = d.querySelector(".fig-scroll");
+  links.forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+      var small = a.querySelector("img"), text = a.parentNode.querySelector("figcaption");
+      e.preventDefault();
+      img.src = a.href; img.alt = small.alt;
+      img.width = small.getAttribute("width"); img.height = small.getAttribute("height");
+      img.style.setProperty("--w", img.width + "px"); img.style.setProperty("--ratio", img.width / img.height);
+      cap.textContent = text ? text.textContent : "";
+      d.showModal();
+      scroll.scrollTo(0, 0);
+    });
+  });
+  // Close: the button, Escape, or a click outside the figure
+  d.addEventListener("click", function (e) { if (e.target === d || e.target.closest(".fig-close")) d.close(); });
+})();
+</script>
+<script>
+/* Two kinds of note in the text, both placed next to the words they belong to.
+   Terms: a button opens a short definition (the browser does the opening and closing, see build.js).
+   Sources: resting on a source link, or tabbing to it, shows the reference it points to. The details are read from the
+   page's own reference list, so there is nothing to keep in step. On a touch screen the first tap shows the reference,
+   with a link to open it. A link that is not in the list works as a normal link. */
+(function () {
+  var GAP = 8, EDGE = 12;
+  // Puts a note under a line of text, or above it when there is no room below
+  function place(note, line, x) {
+    var w = note.offsetWidth, h = note.offsetHeight, page = document.documentElement.clientWidth;
+    var top = document.querySelector(".top"), head = top ? top.getBoundingClientRect().bottom : 0;
+    var left = Math.max(EDGE, Math.min(x, page - w - EDGE));
+    var below = line.bottom + GAP + h <= innerHeight, above = line.top - GAP - h >= head;
+    note.style.left = left + scrollX + "px";
+    note.style.top = (below || !above ? line.bottom + GAP : line.top - GAP - h) + scrollY + "px";
+  }
+
+  // ---------- Terms ----------
+  [].forEach.call(document.querySelectorAll(".term"), function (b) {
+    var note = document.getElementById(b.getAttribute("popovertarget"));
+    if (!note || !note.showPopover) return;
+    note.addEventListener("beforetoggle", function (e) { if (e.newState === "open") note.classList.add("is-placing"); });
+    note.addEventListener("toggle", function (e) {
+      if (e.newState !== "open") return;
+      var r = b.getBoundingClientRect();
+      place(note, r, r.left); note.classList.remove("is-placing");
+    });
+  });
+
+  // ---------- Sources ----------
+  // The same paper can be linked in more than one way, so papers are matched by DOI and everything else by address
+  function key(url) {
+    var u = decodeURIComponent(url).toLowerCase(), doi = u.match(/10\.\d{4,}\/[^?#]+/);
+    return doi ? doi[0].replace(/\/$/, "") : u.replace(/^https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "").replace(/\/$/, "");
+  }
+  var refs = {}, list = document.querySelectorAll(".post-refs li");
+  [].forEach.call(list, function (li) {
+    var a = li.querySelector("a[href^='http']"); if (!a) return;
+    var copy = li.cloneNode(true); copy.removeChild(copy.querySelector("a[href^='http']"));
+    var m = copy.innerHTML.trim().match(/^([\s\S]*?) \((\d{4}[^)]*|n\.d\.)\)\. ([\s\S]*)$/);
+    if (!m) return;
+    // A title is either plain text followed by the journal in italics, or itself in italics (books, web pages)
+    var t = m[3].match(/^<em>([\s\S]*?)<\/em>\.?\s*([\s\S]*)$/) || m[3].match(/^([\s\S]*?[.?!])\s*(<em>[\s\S]*)$/) || [0, m[3], ""];
+    refs[key(a.href)] = { who: m[1], year: m[2], title: t[1].replace(/\.$/, ""), where: t[2].trim() };
+  });
+  if (!Object.keys(refs).length) return;
+
+  var card = document.createElement("div");
+  card.className = "note source-note"; card.id = "source-note"; card.hidden = true;
+  document.body.appendChild(card);
+  var on = null, openTimer, closeTimer, touchAt = -1e4, lastX = 0, lastY = 0;
+
+  function show(a, x, y, touch) {
+    clearTimeout(openTimer); clearTimeout(closeTimer);
+    var r = refs[key(a.href)]; if (!r) return;
+    if (on && on !== a) on.removeAttribute("aria-describedby");
+    on = a;
+    card.innerHTML = '<p class="note-title">' + r.title + "</p><p>" + r.who + " (" + r.year + ")</p>" +
+      (r.where ? '<p class="note-where">' + r.where + "</p>" : "") +
+      (touch ? '<a class="note-open" href="' + a.getAttribute("href").replace(/"/g, "&quot;") + '">Open the source</a>' : "");
+    card.hidden = false;
+    a.setAttribute("aria-describedby", "source-note");
+    // A link can run over several lines: use the line the pointer is on
+    var lines = [].slice.call(a.getClientRects()), line = lines[0];
+    if (y != null) lines.forEach(function (l) { if (y >= l.top - 2 && y <= l.bottom + 2) line = l; });
+    place(card, line, x != null ? x - 24 : line.left);
+    if (touch) card.querySelector(".note-open").focus({ preventScroll: true });
+  }
+  function hide(back) {
+    clearTimeout(openTimer); clearTimeout(closeTimer);
+    if (!on) return;
+    var a = on; on = null;
+    a.removeAttribute("aria-describedby");
+    if (back && card.contains(document.activeElement)) a.focus({ preventScroll: true });
+    card.hidden = true;
+  }
+  function hideSoon() { clearTimeout(openTimer); clearTimeout(closeTimer); closeTimer = setTimeout(hide, 180); }
+
+  [].forEach.call(document.querySelectorAll(".post-body a[href^='http']"), function (a) {
+    if (!refs[key(a.href)]) return;
+    a.addEventListener("pointerenter", function (e) {
+      if (e.pointerType !== "mouse") return;
+      clearTimeout(closeTimer); clearTimeout(openTimer);
+      if (on === a) return;
+      openTimer = setTimeout(function () { show(a, lastX, lastY); }, on ? 120 : 350);   // a short rest first, so reading past a link shows nothing
+    });
+    a.addEventListener("pointermove", function (e) { lastX = e.clientX; lastY = e.clientY; });
+    a.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hideSoon(); });
+    a.addEventListener("focus", function () { if (a.matches(":focus-visible") && performance.now() - touchAt > 1000) show(a); });
+    a.addEventListener("blur", function () { if (!card.contains(document.activeElement)) hideSoon(); });
+    a.addEventListener("click", function (e) {
+      if (performance.now() - touchAt > 1000) return;   // mouse and keyboard: the link opens as usual
+      e.preventDefault();
+      show(a, e.clientX, e.clientY, true);
+    });
+  });
+  card.addEventListener("pointerenter", function () { clearTimeout(closeTimer); });
+  card.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hideSoon(); });
+  card.addEventListener("focusout", function () { setTimeout(function () { if (on && !card.contains(document.activeElement)) hideSoon(); }, 0); });
+  document.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "touch" || e.pointerType === "pen") touchAt = performance.now();
+    if (on && !card.contains(e.target) && e.target.closest("a") !== on) hide();
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(true); });
+  addEventListener("resize", function () { hide(); });
+})();
 </script>
 <script>
 /* Back: returns to where you came from on this site (keeping your place), otherwise to the section this page belongs to */
