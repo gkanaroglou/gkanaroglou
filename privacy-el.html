@@ -326,7 +326,9 @@
   /* The card: 85 x 55, like a real one. Click or tap to turn it over. */
   .card-scene { container-type: inline-size; width: 100%; aspect-ratio: 85 / 55; perspective: 1600px; }
   @media (max-width: 359px) { .card-scene { aspect-ratio: 85 / 62; } }   /* the smallest phones: a touch taller, so the back's buttons always fit */
-  .card-scene { cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .opening-head, .opening-copy, .card-scene { cursor: pointer; }   /* a click anywhere around the card turns it */
+  .card-scene { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .card-scene:has(.is-flipped) { cursor: grab; }   /* the back only turns by dragging; its links and buttons keep the hand */
   .card-scene.is-dragging { cursor: grabbing; }
   .card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 600ms var(--ease-in-out); }
   .card.is-flipped { transform: rotateY(180deg); }
@@ -409,7 +411,8 @@
     .card-back { opacity: 0; }
     .card.is-flipped .card-front { opacity: 0; }
     .card.is-flipped .card-back { opacity: 1; }
-    .card-scene { cursor: pointer; }
+    .card-scene, .card-scene:has(.is-flipped) { cursor: default; }   /* no dragging with reduced motion */
+    .card-scene:not(:has(.is-flipped)) { cursor: pointer; }
     .card-hint-icon { transition: none; }
   }
 
@@ -525,27 +528,6 @@
     .consent .btn:hover { color: #000; background: var(--paper); border-color: var(--paper); }
   }
 
-  /* ---------- Cursor: a black square with a Paper edge, so it shows on every colour ----------
-     Over links and buttons it becomes an orange block; over the card, a "Turn over" label.
-     Mouse and trackpad only, and only once the script has started, so touch and keyboard are untouched. */
-  html.has-cursor, html.has-cursor * { cursor: none !important; }
-  .cursor {
-    position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none;
-    display: flex; align-items: center; justify-content: center; gap: .35rem;
-    width: 14px; height: 14px; overflow: hidden; white-space: nowrap;
-    color: #000; background: var(--black); border: 2px solid var(--paper);
-    font: 800 .8125rem/1 var(--font);
-    transition: width 180ms var(--ease-out), height 180ms var(--ease-out), background-color 120ms ease, border-color 120ms ease, opacity 150ms ease;
-  }
-  .cursor.is-out { opacity: 0; }
-  .cursor.is-link { width: 22px; height: 22px; background: var(--orange); border-color: #000; }
-  .cursor.is-card { width: 8.5rem; height: 2.5rem; background: var(--paper); border: 3px solid #000; }
-  .cursor.is-drag { width: 5.5rem; }
-  .cursor-label { display: none; align-items: center; gap: .35rem; }
-  .cursor.is-card .cursor-label { display: inline-flex; }
-  .cursor-icon { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
-  @media (prefers-reduced-motion: reduce) { .cursor { transition: none; } }
-
   /* ---------- Moving between pages: the header stays put, the page crossfades ---------- */
   @view-transition { navigation: auto; }
   ::view-transition-group(*) { animation-duration: 200ms; animation-timing-function: var(--ease-out); }
@@ -579,6 +561,7 @@
   .legal th, .legal td { padding: .7rem .75rem .7rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--concrete); }
   .legal th { color: var(--muted); font-weight: 600; border-bottom: 3px solid var(--black); }
   .legal code { font-size: .9em; }
+
   /* ---------- Site navigation: Work (with its types) and Articles, left of the logo ---------- */
   .top .site-nav { grid-column: 1; justify-self: start; display: flex; align-items: center; column-gap: 1.1rem; }
   .site-link { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0; color: var(--black); font: inherit; font-size: .95rem; font-weight: 700; text-decoration: none; background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; -webkit-user-select: none; user-select: none; transition: border-color 150ms ease; }
@@ -679,7 +662,6 @@
     .site-nav.has-back .site-link { display: none; }
   }
 
-
   /* Live link: next to Articles on wide screens; on phones it moves beside the language link, so the mark stays centred */
   .top-live { display: none; }
   @media (max-width: 640px) { .site-nav.has-back ~ .top-nav .top-live { display: inline-flex; } }
@@ -704,6 +686,7 @@
     <button type="button" class="btn" data-consent="save" hidden>Αποθήκευση επιλογών</button>
   </div>
 </div>
+
 <header class="top">
   <div class="wrap">
     <nav class="site-nav" aria-label="Ιστότοπος"><a class="site-link" href="/el#work">Εργασίες</a><a class="site-link" href="/el#articles">Άρθρα</a><a class="site-link site-live" href="/live-el.html">Ζωντανά</a></nav>
@@ -719,6 +702,7 @@
     </nav>
   </div>
 </header>
+
 <script>
 /* GK grows into the full Gkanaroglou wordmark: on every page load, including a refresh,
    and whenever a mouse rests on it. It only grows when the full name has room beside the links. */
@@ -828,8 +812,6 @@ document.querySelectorAll("[data-mail-user]").forEach(function (a) {
   a.textContent = address;
 });
 </script>
-
-
 <script>
 /* Site analytics with consent. Data goes to George's own Google Sheet. */
 (function () {
@@ -1072,9 +1054,6 @@ document.querySelectorAll("[data-mail-user]").forEach(function (a) {
   else if (choice.analytics) sendView();
 })();
 </script>
-
-
-
 <script>
 /* Copy email buttons (on the card's back). Shown only where the browser allows copying. */
 (function () {
@@ -1100,49 +1079,6 @@ document.querySelectorAll("[data-mail-user]").forEach(function (a) {
       }, function () {});
     });
   });
-})();
-</script>
-<script>
-/* The Nu-Brutalism cursor. It follows the pointer exactly, with no lag, so it never feels slippery.
-   Over the card it says what will happen: "Turn over", or "Spin" while you drag. */
-(function () {
-  if (!window.matchMedia || !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) return;
-  var c = document.createElement("div");
-  c.className = "cursor is-out"; c.setAttribute("aria-hidden", "true");
-  var TURN = "Γυρίστε την", BACK = "Γυρίστε πίσω", SPIN = "Γυρίστε";
-  c.innerHTML = '<span class="cursor-label"><svg class="cursor-icon" viewBox="0 0 24 24" focusable="false"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v5h-5"/></svg><span class="cursor-text"></span></span>';
-  document.body.appendChild(c);
-  document.documentElement.classList.add("has-cursor");
-  var text = c.querySelector(".cursor-text"), x = -100, y = -100, down = false, frame = 0, target = null;
-  function paint() {
-    frame = 0;
-    c.style.transform = "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%)" + (down ? " scale(.88)" : "");
-  }
-  function mode() {
-    var scene = target && target.closest && target.closest(".card-scene");
-    var card = scene && scene.querySelector(".card");
-    var onBackControl = target && target.closest && target.closest(".card-back a, .card-back button");
-    var dragging = scene && scene.classList.contains("is-dragging");
-    var onCard = scene && card && !card.classList.contains("is-flipped") && !onBackControl;
-    var isLink = !!(target && target.closest && target.closest("a[href], button, [role='button'], label"));
-    var inTile = !scene && !isLink && target && target.closest && target.closest(".opening-head, .opening-copy, .contact-copy, .contact-card-cell");
-    var tileCard = inTile && (inTile.closest(".opening, .contact") || document).querySelector(".card");
-    var tileBack = tileCard && tileCard.classList.contains("is-flipped");
-    c.classList.toggle("is-card", !!(onCard || dragging || inTile));
-    c.classList.toggle("is-drag", !!dragging);
-    text.textContent = dragging ? SPIN : (tileBack ? BACK : TURN);
-    c.classList.toggle("is-link", !onCard && !dragging && !inTile && isLink);
-  }
-  addEventListener("pointermove", function (e) {
-    if (e.pointerType !== "mouse") return;
-    x = e.clientX; y = e.clientY; target = e.target;
-    c.classList.remove("is-out"); mode();
-    if (!frame) frame = requestAnimationFrame(paint);
-  }, { passive: true });
-  addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") { down = true; paint(); } });
-  addEventListener("pointerup", function () { down = false; mode(); paint(); });
-  document.addEventListener("mouseleave", function () { c.classList.add("is-out"); });
-  document.addEventListener("click", function () { setTimeout(mode, 0); });   // the card may have just turned
 })();
 </script>
 <script>
