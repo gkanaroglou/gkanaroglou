@@ -322,7 +322,9 @@
   /* The card: 85 x 55, like a real one. Click or tap to turn it over. */
   .card-scene { container-type: inline-size; width: 100%; aspect-ratio: 85 / 55; perspective: 1600px; }
   @media (max-width: 359px) { .card-scene { aspect-ratio: 85 / 62; } }   /* the smallest phones: a touch taller, so the back's buttons always fit */
-  .card-scene { cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .opening-head, .opening-copy, .card-scene { cursor: pointer; }   /* a click anywhere around the card turns it */
+  .card-scene { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .card-scene:has(.is-flipped) { cursor: grab; }   /* the back only turns by dragging; its links and buttons keep the hand */
   .card-scene.is-dragging { cursor: grabbing; }
   .card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 600ms var(--ease-in-out); }
   .card.is-flipped { transform: rotateY(180deg); }
@@ -405,7 +407,8 @@
     .card-back { opacity: 0; }
     .card.is-flipped .card-front { opacity: 0; }
     .card.is-flipped .card-back { opacity: 1; }
-    .card-scene { cursor: pointer; }
+    .card-scene, .card-scene:has(.is-flipped) { cursor: default; }   /* no dragging with reduced motion */
+    .card-scene:not(:has(.is-flipped)) { cursor: pointer; }
     .card-hint-icon { transition: none; }
   }
 
@@ -521,27 +524,6 @@
     .consent .btn:hover { color: #000; background: var(--paper); border-color: var(--paper); }
   }
 
-  /* ---------- Cursor: a black square with a Paper edge, so it shows on every colour ----------
-     Over links and buttons it becomes an orange block; over the card, a "Turn over" label.
-     Mouse and trackpad only, and only once the script has started, so touch and keyboard are untouched. */
-  html.has-cursor, html.has-cursor * { cursor: none !important; }
-  .cursor {
-    position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none;
-    display: flex; align-items: center; justify-content: center; gap: .35rem;
-    width: 14px; height: 14px; overflow: hidden; white-space: nowrap;
-    color: #000; background: var(--black); border: 2px solid var(--paper);
-    font: 800 .8125rem/1 var(--font);
-    transition: width 180ms var(--ease-out), height 180ms var(--ease-out), background-color 120ms ease, border-color 120ms ease, opacity 150ms ease;
-  }
-  .cursor.is-out { opacity: 0; }
-  .cursor.is-link { width: 22px; height: 22px; background: var(--orange); border-color: #000; }
-  .cursor.is-card { width: 8.5rem; height: 2.5rem; background: var(--paper); border: 3px solid #000; }
-  .cursor.is-drag { width: 5.5rem; }
-  .cursor-label { display: none; align-items: center; gap: .35rem; }
-  .cursor.is-card .cursor-label { display: inline-flex; }
-  .cursor-icon { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
-  @media (prefers-reduced-motion: reduce) { .cursor { transition: none; } }
-
   /* ---------- Moving between pages: the header stays put, the page crossfades ---------- */
   @view-transition { navigation: auto; }
   ::view-transition-group(*) { animation-duration: 200ms; animation-timing-function: var(--ease-out); }
@@ -583,6 +565,13 @@
   .post-refs h2, .post-more h2 { font-size: 1.35rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
   .post-refs ol { list-style: none; margin-top: .75rem; }
   .post-refs li { margin-top: .6rem; padding-left: 1.5rem; text-indent: -1.5rem; color: var(--muted); font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere; }
+  /* The next step: one soft question about the reader's own problem, then the email address */
+  .post-body .post-related { margin-top: 2.5rem; font-weight: 600; }
+  .post-ask { margin-top: 3rem; padding-top: 1rem; border-top: 3px solid var(--black); }
+  .ask-title { font-size: clamp(1.6rem, 3.4vw, 2.4rem); font-weight: 900; line-height: 1.02; letter-spacing: -.035em; }
+  .post-ask p { max-width: 46ch; margin-top: .6rem; line-height: 1.5; }
+  .post-ask .btn { max-width: 100%; margin-top: 1.1rem; padding-inline: 1.1rem; overflow-wrap: anywhere; }
+  @media (any-hover: hover) and (any-pointer: fine) { .post-ask .btn:hover { color: var(--paper); background: var(--black); border-color: var(--black); } }
   .post-more { margin-top: 3.5rem; padding-top: .7rem; border-top: 3px solid var(--black); }
   .post-more ul { list-style: none; margin-top: .5rem; }
   .post-more li { border-bottom: 1px solid var(--concrete); }
@@ -636,6 +625,19 @@
   .mast h1 { max-width: 24ch; margin: .35rem 0 0 -0.02em; font-size: clamp(2.1rem, 5vw, 4rem); font-weight: 900; line-height: .97; letter-spacing: -.04em; }
   .mast-stand { max-width: 54ch; margin-top: 1rem; color: var(--concrete); font-size: clamp(1.05rem, 1.8vw, 1.3rem); font-weight: 600; line-height: 1.4; }
   .mast-meta { max-width: 54ch; margin-top: 1.25rem; padding-top: .7rem; border-top: 1px solid var(--muted); color: var(--concrete); font-size: .875rem; font-weight: 600; }
+  /* Optional photo behind the masthead, for one article. It fades to black, so the title keeps its contrast.
+     The title overlaps the photo on purpose: the nose of the car runs in behind the words.
+     Use class="mast mast-photo" and put .mast-image first. */
+  .mast-photo { position: relative; overflow: hidden; }
+  .mast-image { position: absolute; inset: 0 0 auto; height: clamp(17rem, 38vw, 46rem); }
+  .mast-image img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 34% 50%; }
+  .mast-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, .25) 0%, rgba(0, 0, 0, 0) 25%, rgba(0, 0, 0, 0) 56%, rgba(0, 0, 0, .45) 64%, rgba(0, 0, 0, .86) 71%, #000 92%), linear-gradient(to right, rgba(0, 0, 0, .5) 0%, rgba(0, 0, 0, 0) 45%); }
+  .mast-photo .wrap { position: relative; }
+  .mast-photo .mast-type { margin-top: clamp(4.25rem, 16.5vw - 1rem, 21rem); }
+  @media print { .mast-image { display: none; } .mast-photo .mast-type { margin-top: .6rem; } }
+  /* A short table that fits a phone without scrolling sideways */
+  .post .table-fit table { min-width: 0; }
+  .post .table-fit td:nth-child(n+2) { width: 27%; }
   .glance { border-bottom: 3px solid var(--black); }
   .glance dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.25rem, 3vw, 2.5rem); padding-block: clamp(1.5rem, 3.5vw, 2.25rem); }
   .glance dl div { padding-top: .6rem; border-top: 3px solid var(--orange); }
@@ -764,6 +766,113 @@
   /* Higher contrast when the system asks for it: grey text becomes black */
   @media (prefers-contrast: more) { :root { --muted: #000; } }
 
+  /* ---------- On this page ----------
+     Wide screens: at the top of the sidebar. Small screens: a closed panel above the text. */
+  .toc ol { list-style: none; }
+  .toc-wide ol { margin-top: .25rem; }
+  .toc-wide li a[aria-current] { font-weight: 800; border-left-color: var(--orange); }
+  .side .toc-wide li a { display: block; padding: .35rem 0 .35rem .65rem; color: var(--black); font-size: .95rem; font-weight: 600; line-height: 1.3; text-decoration: none; border-left: 3px solid var(--concrete); }
+  .side .toc-wide li a[aria-current] { font-weight: 800; border-left-color: var(--orange); }
+  .toc-small { display: none; }
+  .toc-small details { border-block: 3px solid var(--black); }
+  .toc-small summary { display: flex; align-items: center; justify-content: space-between; min-height: 3.25rem; font-weight: 800; cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; }
+  .toc-small summary::-webkit-details-marker { display: none; }
+  .toc-small summary:focus-visible { outline: 3px solid var(--black); outline-offset: 3px; }
+  .toc-small details[open] .index-plus { transform: rotate(45deg); }
+  .toc-small ol { padding-bottom: .5rem; }
+  .toc-small li { border-top: 1px solid var(--concrete); }
+  .toc-small li a { display: flex; align-items: center; min-height: 44px; padding-block: .35rem; color: var(--black); font-weight: 600; line-height: 1.3; text-decoration: none; }
+  .toc-small li a:active { opacity: .7; }
+  @media (max-width: 900px) {
+    .toc-small { display: block; }
+    .toc-wide { display: none; }
+    .toc-wide + .side-block { margin-top: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .toc .index-plus { transition: none; } }
+
+  /* ---------- Notes: definitions of terms and previews of sources ---------- */
+  /* A term has a dotted rule, so it never looks like a link */
+  .term { padding: 0; color: inherit; background: none; border: 0; font: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; cursor: help;
+    text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: currentColor; transition: text-decoration-color 150ms ease; }
+
+  .note { position: absolute; z-index: 4; inset: auto; width: min(21rem, 100vw - 1.5rem); margin: 0; padding: .85rem 1rem .95rem; color: var(--black); background: var(--paper); border: 3px solid var(--black); font-size: .9375rem; font-weight: 500; line-height: 1.4; text-align: left; }
+  .note[hidden] { display: none; }
+  .note p { margin: 0; }
+  .note .note-title { margin-bottom: .3rem; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; }
+  .note .note-where { color: var(--muted); }
+  .note.is-placing { visibility: hidden; }
+  .note-open { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -.5rem; font-weight: 800; text-underline-offset: 3px; }
+  .note-open:active { opacity: .7; }
+  /* Browsers without popovers: the term reads as ordinary text */
+  @supports not selector(:popover-open) { .term-note { display: none; } .term { pointer-events: none; text-decoration: none; } }
+  @media (any-hover: hover) and (any-pointer: fine) { .term:hover { text-decoration-color: var(--orange); } }
+  @media (prefers-reduced-motion: no-preference) { .note:not(.is-placing) { animation: note-in 150ms var(--ease-out); } @keyframes note-in { from { opacity: 0; } } }
+  @media print { .toc, .note { display: none; } }
+
+  /* ---------- Figures, full size ----------
+     Fits the figure to the screen. On a phone it stays large enough to read and scrolls sideways instead. */
+  .post figure > a { cursor: zoom-in; }
+  .post figcaption a { display: inline; }   /* source links in captions stay in the sentence */
+  .fig-dialog { max-width: calc(100vw - 1.5rem); max-height: calc(100dvh - 1.5rem); margin: auto; padding: 0 1rem 1rem; color: var(--black); background: var(--paper); border: 3px solid var(--black); overflow: hidden; }
+  .fig-dialog::backdrop { background: rgba(0, 0, 0, .75); }
+  .fig-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .fig-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; padding-block: .5rem; }
+  .fig-caption { padding-top: .65rem; font-size: .95rem; font-weight: 700; line-height: 1.35; contain: inline-size; flex: 1; }
+  .fig-close { flex-shrink: 0; min-height: 44px; padding: 0 .25rem; color: var(--black); background: none; border: 0; font-size: .95rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .fig-close:active { opacity: .7; }
+  .fig-scroll { overflow: auto; overscroll-behavior: contain; }
+  .fig-scroll:focus-visible { outline: 3px solid var(--black); outline-offset: -3px; }
+  .fig-scroll img { display: block; height: auto; background: #fff; width: min(max(var(--w), 62rem), 100vw - 4rem, (100dvh - 8.5rem) * var(--ratio)); }
+  html:has(.fig-dialog[open]) { overflow: hidden; }
+  @media (max-width: 640px) { .fig-scroll img { width: max(100vw - 4rem, min(var(--w), 44rem)); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .fig-dialog[open] { animation: fig-in 200ms var(--ease-out); }
+    @keyframes fig-in { from { opacity: 0; transform: scale(.98); } }
+  }
+
+  /* ---------- Charts you can change: a slider or a set of buttons, the key figures, and the bars ---------- */
+  .chart[hidden] { display: none; }
+  .control { margin-top: .9rem; }
+  .control-label { display: flex; align-items: baseline; justify-content: space-between; gap: .1rem 1rem; font-size: .95rem; font-weight: 700; }
+  .control-label output { font-size: 1.35rem; font-weight: 900; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: grab; touch-action: pan-y; }
+  .range:active { cursor: grabbing; }
+  .range::-webkit-slider-runnable-track { height: 4px; background: var(--black); }
+  .range::-moz-range-track { height: 4px; background: var(--black); }
+  .range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11px; background: var(--orange); border: 3px solid var(--black); }
+  .range::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; background: var(--orange); border: 3px solid var(--black); border-radius: 0; }
+  .range:focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
+  .range-ends { display: flex; justify-content: space-between; margin-top: -.35rem; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+  .range-reset { min-height: 44px; padding: 0; color: var(--black); background: none; border: 0; font-size: .875rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .range-reset:active { opacity: .7; }
+  .range-reset[disabled] { visibility: hidden; }
+
+  .readout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem clamp(1rem, 3vw, 2rem); margin-top: .5rem; }
+  .readout div { display: flex; flex-direction: column; justify-content: space-between; padding-top: .5rem; border-top: 3px solid var(--black); }
+  .readout dt { font-size: .8125rem; font-weight: 700; line-height: 1.25; }
+  .readout dd { margin: .15rem 0 0; font-size: clamp(1.25rem, 3.4vw, 1.75rem); font-weight: 900; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+  .choices { display: flex; flex-wrap: wrap; margin-top: .75rem; }
+  .choice { min-height: 44px; padding: .4rem 1.1rem; color: var(--black); background: none; border: 2px solid var(--black); font-size: .95rem; font-weight: 700; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
+  .choice + .choice { margin-left: -2px; }
+  .choice[aria-pressed="true"] { color: var(--paper); background: var(--black); }
+  .choice:focus-visible { position: relative; z-index: 1; }
+  @media (any-hover: hover) and (any-pointer: fine) { .choice[aria-pressed="false"]:hover { background: var(--concrete); } }
+
+  /* Bars that move when you change something */
+  .is-live .col-bar { transition: height 250ms var(--ease-out); }
+  .is-live .hb-fill { transition: width 250ms var(--ease-out); }
+  /* Column charts are lists too: keep the text-list indent and width off them, so they line up with everything else */
+  .post-body ol.cols { max-width: none; margin: 1rem 0 0; }
+  .post-body ol.cols li { margin-top: 0; padding-left: 0; }
+  /* The orange line across each column is the original forecast, to compare with */
+  .post-body ol.cols-compare { height: 11rem; margin-bottom: 1.6rem; padding-top: 0; }
+  .cols-compare li { height: 100%; }
+  .cols-compare .col-bar { height: calc(var(--v) * 100%); }
+  .cols-compare .col-was { position: absolute; left: -.1rem; right: -.1rem; bottom: calc(var(--was) * 100%); height: 4px; margin-bottom: -2px; background: var(--orange); }
+  @media (max-width: 520px) { .post-body ol.cols-compare { gap: .2rem; } .readout dt { font-size: .75rem; } }
+  @media (prefers-reduced-motion: reduce) { .is-live .col-bar, .is-live .hb-fill { transition: none; } }
+
   /* Header: Work and Articles are plain links to their sections. Project and article pages add a Back button,
      always in view in the sticky header; on phones it replaces the two links to save room. */
   .site-back { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; color: var(--black); font-size: .95rem; font-weight: 800; text-decoration: none; border-bottom: 3px solid transparent; transition: border-color 150ms ease; }
@@ -775,22 +884,6 @@
     .site-link { font-size: .875rem; }
     .site-nav.has-back .site-link { display: none; }
   }
-
-  /* Links inside a caption stay on the same line as the caption */
-  .post figcaption a { display: inline; }
-  /* This article: the results table fits a phone */
-  .post .table-fit table { min-width: 0; }
-  .post .table-fit td:nth-child(n+2) { width: 27%; }
-
-  /* This article: header photo that fades down into the title */
-  .mast-hero { position: relative; overflow: hidden; }
-  .mast-hero .mast-photo { position: absolute; inset: 0 0 auto; height: clamp(16rem, 36vw, 32rem); }
-  .mast-hero .mast-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 88% 50%; }
-  .mast-hero .mast-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 25%, rgba(0,0,0,.15) 50%, rgba(0,0,0,.8) 82%, #000 100%), linear-gradient(to right, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 50%); }
-  .mast-hero .wrap { position: relative; }
-  .mast-hero .mast-type { margin-top: clamp(8.5rem, 21vw, 19rem); }
-  .mast-credit { margin-top: .5rem; color: var(--concrete); font-size: .8rem; }
-  @media print { .mast-hero .mast-photo { display: none; } .mast-hero .mast-type { margin-top: .6rem; } }
 </style>
 <script type="application/ld+json">
 {
@@ -887,42 +980,45 @@
 <div class="read-progress" aria-hidden="true"></div>
 
 <main id="main">
-  <header class="mast mast-hero">
-    <div class="mast-photo"><img src="/assets/sacking-the-boss/header.webp" width="2000" height="590" fetchpriority="high" decoding="async" alt="A blue Formula 1 car at speed, with the track blurred behind it."></div>
-    <div class="wrap">
+  <header class="mast mast-photo"><div class="mast-image"><img src="/assets/sacking-the-boss/header.webp" width="2576" height="760" fetchpriority="high" decoding="async" alt="A blue Formula 1 car at speed, with the track blurred behind it."></div><div class="wrap">
     <a class="mast-back" href="/#articles">All articles</a>
     <p class="mast-type">Article</p>
     <h1>Does sacking the boss make the car faster?</h1>
     <p class="mast-stand">A new boss feels like a fresh start. What 77 seasons of Formula 1 say about blame, recovery and why change can look like progress.</p>
-    <p class="mast-meta">By George Kanaroglou. 5 min read. Based on my own analysis of Formula 1 results from 1950 to 2026.</p>
-    <p class="mast-credit">Photo: Dzmitry Charnou, Pexels</p>
+    <p class="mast-meta">By George Kanaroglou. 6 min read. Based on my own analysis of Formula 1 results from 1950 to 2026. Photo: Dzmitry Charnou, Pexels.</p>
   </div></header>
+  <section class="glance" aria-label="In short"><div class="wrap"><dl>
+    <div><dt>The question</dt><dd>Does replacing the team principal make a Formula 1 team faster?</dd></div>
+    <div><dt>The short answer</dt><dd>Not by itself. Over three seasons, teams that changed boss did about as well as similar teams that didn’t. The right boss can still transform a team.</dd></div>
+    <div><dt>What to ask first</dt><dd>What was already broken? The slump usually starts before the new leader does, so they inherit it.</dd></div>
+  </dl></div></section>
   <div class="wrap page-layout">
+    <nav class="toc toc-small" aria-label="On this page"><details><summary>On this page<span class="index-plus" aria-hidden="true"></span></summary><ol><li><a href="#blame-looks-for-a-face">Blame looks for a face</a></li><li><a href="#the-teams-that-stayed-put-recovered-too">The teams that stayed put recovered too</a></li><li><a href="#results-seem-to-count-more-than-speed">Results seem to count more than speed</a></li><li><a href="#the-right-boss-can-still-transform-a-team">The right boss can still transform a team</a></li><li><a href="#why-any-change-can-feel-like-it-worked">Why any change can feel like it worked</a></li><li><a href="#what-this-means-for-companies">What this means for companies</a></li><li><a href="#so-does-sacking-the-boss-make-the-car-faster">So, does sacking the boss make the car faster?</a></li><li><a href="#food-for-thought">Food for thought</a></li><li><a href="#refs-title">References</a></li></ol></details></nav>
     <article class="post">
       <div class="post-body">
 <p>When a Formula 1 team starts losing, attention rarely stays on the car for long. It moves to the person in charge, and across the teams in this analysis, roughly one season in six has been followed by a new team principal. A new face arrives, expectations reset, and the problem already feels closer to being solved.</p>
 <p class="post-question">If changing the leader feels like progress, does it actually improve performance, or does it simply give us someone to blame?</p>
 
-<h2>Blame looks for a face</h2>
+<h2 id="blame-looks-for-a-face">Blame looks for a face</h2>
 <p><a href="https://doi.org/10.2307/2392813">When results are hard to explain, people tend to explain them through leaders. Success becomes a sign of good leadership, and failure becomes a sign of bad leadership.</a> Researchers call this the “romance of leadership”.</p>
 <p>In F1, the team principal has real power over people, priorities and culture. But a car is also the work of hundreds of others, which makes it hard to know how much of a result belongs to the person at the top.</p>
 <p><a href="https://doi.org/10.1016/j.joep.2025.102872">At the same time, top football clubs tend to replace managers because of recent results, with far less attention to how well the team was really performing.</a> This is a form of outcome bias, where a decision is judged by how it turned out instead of how good it was at the time.</p>
 <p>So what happens when the boss changes? <a href="https://doi.org/10.1016/j.leaqua.2005.01.001">Research offers three competing explanations</a>.</p>
 <figure>
-  <img src="/assets/sacking-the-boss/figure-1.webp" width="1400" height="478" loading="lazy" decoding="async" alt="Three theories of what happens when the boss changes. Common sense: a better leader replaces a worse one, so results improve. Vicious circle: change disrupts the team, so results get worse. Scapegoat: the boss was never the real problem, so nothing much changes.">
+  <a href="/assets/sacking-the-boss/figure-1.webp" target="_blank" rel="noopener"><img src="/assets/sacking-the-boss/figure-1.webp" width="1400" height="478" loading="lazy" decoding="async" alt="Three theories of what happens when the boss changes. Common sense: a better leader replaces a worse one, so results improve. Vicious circle: change disrupts the team, so results get worse. Scapegoat: the boss was never the real problem, so nothing much changes."><span class="sr-only"> (open full size)</span></a>
   <figcaption>Figure 1. <a href="https://doi.org/10.1016/j.leaqua.2005.01.001">Three theories</a>, three predictions.</figcaption>
 </figure>
 
-<h2>The teams that stayed put recovered too</h2>
+<h2 id="the-teams-that-stayed-put-recovered-too">The teams that stayed put recovered too</h2>
 <p>A struggling team may have recovered anyway, so a simple before and after can mislead. Instead, we took <a href="https://github.com/f1db/f1db">77 seasons of race results</a> and matched each change of boss with similar teams that kept theirs. We then followed their share of the available points and their speed, measured by how far their best qualifying lap was from the fastest car. Speed depends less on luck and reliability.</p>
 <p>Over the next three seasons, both groups won more points, and the average gap between them was only one percentage point. Teams that changed also got a little closer to the fastest car while similar teams stood still, but by less than two tenths of a second a lap. Both differences are small enough to be chance.</p>
 <figure>
-  <img src="/assets/sacking-the-boss/figure-2.webp" width="1400" height="1304" loading="lazy" decoding="async" alt="Two line charts comparing teams that changed boss with similar teams that kept theirs. Share of points for changed: 21.9% and 19.1% before, then 18.4%, 22.4% and 22.9%. Kept: 21.3% and 19.2%, then 20.9%, 20.1% and 20.2%. Gap to the fastest car for changed: 1.78% and 1.80% before, then 1.71%, 1.57% and 1.56%. Kept: 1.87% and 1.92%, then 1.86%, 1.92% and 2.00%.">
+  <a href="/assets/sacking-the-boss/figure-2.webp" target="_blank" rel="noopener"><img src="/assets/sacking-the-boss/figure-2.webp" width="1400" height="1304" loading="lazy" decoding="async" alt="Two line charts comparing teams that changed boss with similar teams that kept theirs. Share of points for changed: 21.9% and 19.1% before, then 18.4%, 22.4% and 22.9%. Kept: 21.3% and 19.2%, then 20.9%, 20.1% and 20.2%. Gap to the fastest car for changed: 1.78% and 1.80% before, then 1.71%, 1.57% and 1.56%. Kept: 1.87% and 1.92%, then 1.86%, 1.92% and 2.00%."><span class="sr-only"> (open full size)</span></a>
   <figcaption>Figure 2. Averages for 61 changes of boss, each matched with three to five similar team seasons. The gap is a share of lap time. The scales don’t start at zero.</figcaption>
 </figure>
 <p>However, averages hide a great deal. Of the 61 changes, 14 left a team at least ten percentage points ahead of similar teams on points, and 12 at least ten behind. Teams that kept their boss swung just as widely, so not every swing belongs to the boss, but an average near zero is not the same as making no difference.</p>
 
-<h2>Results seem to count more than speed</h2>
+<h2 id="results-seem-to-count-more-than-speed">Results seem to count more than speed</h2>
 <p>In the season before a new boss arrived, teams were already slower and scoring less than their past form suggested. The new boss inherits the slump, and can’t have been the one who caused it.</p>
 <p>Yet poor points made a change more likely, while a slow car did not clearly do so, which is what outcome bias would predict. In the same way, stability can look like the secret behind a winning team, when it may simply be the reward for winning.</p>
 <div class="table-wrap table-fit" tabindex="0" role="region" aria-label="Results of the main tests">
@@ -937,21 +1033,21 @@
 </tbody>
 </table>
 </div>
-<p>Results are in percentage points, with 95% ranges in brackets. For the gap, a minus sign means faster. A p-value below 0.05 is the usual bar for more than chance.</p>
+<p>Results are in percentage points, with <button type="button" class="term" popovertarget="term-range95">95% ranges</button> in brackets. For the gap, a minus sign means faster. A <button type="button" class="term" popovertarget="term-pvalue">p-value</button> below 0.05 is the usual bar for more than chance.</p>
 
-<h2>The right boss can still transform a team</h2>
+<h2 id="the-right-boss-can-still-transform-a-team">The right boss can still transform a team</h2>
 <p>Under Christian Horner, Red Bull went from 6% of the available points to 47%, and from 1.9% off the fastest car to 0.5%. Under Jean Todt, Ferrari went from 15% to 56%, and from 3.3% off the pace to 0.3%. Who was in charge explained more of a team’s points than chance would (p = 0.02), although this fades once the previous season is taken into account, perhaps because that season already contains the boss’s own work.</p>
 <p>There is no fixed timetable. In Horner’s second and third years, Red Bull was still taking only 8% of the points, while McLaren was transformed almost at once under Andrea Stella. Nor has growth clearly made the role smaller. <a href="https://www.forbes.com/sites/csylt/2020/06/21/the-real-driving-force-behind-f1-teams/">Williams started out in 1977 with just 17 people, and by the end of 2018 it had 635</a>, yet the boss explains about as much of a team’s results now as before 1990.</p>
 
-<h2>Why any change can feel like it worked</h2>
+<h2 id="why-any-change-can-feel-like-it-worked">Why any change can feel like it worked</h2>
 <p><a href="https://doi.org/10.1016/j.joep.2025.102872">Change tends to arrive after a bad run, and after a bad run, results often recover on their own</a>. <a href="https://doi.org/10.1111/ecin.12280">In Dutch football, teams improved after replacing their coach, but they also improved in comparable slumps where the coach stayed</a>. <a href="https://doi.org/10.1111/j.1467-8551.2009.00668.x">In the Premier League, a new manager brought a brief reprieve before the old weaknesses took hold again</a>.</p>
 <figure>
-  <img src="/assets/sacking-the-boss/figure-3.webp" width="1400" height="466" loading="lazy" decoding="async" alt="A loop: bad results lead to the boss being blamed, then replaced, then a brief reprieve. The old problems are still there, so bad results return.">
+  <a href="/assets/sacking-the-boss/figure-3.webp" target="_blank" rel="noopener"><img src="/assets/sacking-the-boss/figure-3.webp" width="1400" height="466" loading="lazy" decoding="async" alt="A loop: bad results lead to the boss being blamed, then replaced, then a brief reprieve. The old problems are still there, so bad results return."><span class="sr-only"> (open full size)</span></a>
   <figcaption>Figure 3. How a change can hide the problem, adapted from <a href="https://doi.org/10.1111/j.1467-8551.2009.00668.x">Hughes et al. (2010)</a>.</figcaption>
 </figure>
 <p>The evidence does not all point one way. <a href="https://doi.org/10.1016/j.jfineco.2003.08.002">Among large US companies, performance improved after a change of chief executive when compared with similar firms</a>, although the result depended on how it was measured. <a href="https://doi.org/10.1016/j.leaqua.2005.01.001">In ice hockey, teams that changed coach mid-season did worse that season, but slightly better the next</a>.</p>
 
-<h2>What this means for companies</h2>
+<h2 id="what-this-means-for-companies">What this means for companies</h2>
 <h3>Look at what was already broken</h3>
 <p>If the slump began before the leader did, a replacement will inherit it, however good they are.</p>
 <h3>Choose the person, not the gesture</h3>
@@ -959,22 +1055,30 @@
 <h3>Give new leaders time to learn</h3>
 <p><a href="https://doi.org/10.1016/j.leaqua.2005.01.001">It takes time to understand an organisation before improving it</a>.</p>
 
-<h2>So, does sacking the boss make the car faster?</h2>
+<h2 id="so-does-sacking-the-boss-make-the-car-faster">So, does sacking the boss make the car faster?</h2>
 <p>Not by itself. Changing the boss and finding the right boss are two different things. On average, a change brought no clear gain in points or speed within three seasons, yet some leaders have transformed their teams. These are patterns and not proof, as none of our 33 main tests was strong enough to stand once we corrected for running all of them.</p>
 <p>The person at the top can shape the people, the priorities and the culture, but they start from whatever they inherit. The challenge is recognising when we are choosing a better leader, and when we are only replacing the person standing closest to the problem.</p>
 
-<h2>Food for thought</h2>
+<h2 id="food-for-thought">Food for thought</h2>
 <p><a href="https://www.formula1.com/en/latest/article/ferrari-announce-shock-resignation-of-vasseur-as-team-principal.6sDbGd3CnEIpptINL4jMUw">On 14 December, Fred Vasseur resigned as Ferrari’s team principal</a>, for personal reasons. In this data, Ferrari has changed boss about twice as often as the other teams, and winning a title has made no difference to how often they left. Whoever comes next may well be the right person, but they will still inherit whatever needs fixing.</p>
+<p class="post-related">For how easily a small difference can turn out to be noise, see <a href="/work/testing.html">Checking a budget cut and an A/B test</a>.</p>
       </div>
+      <section class="post-ask" aria-labelledby="ask-title">
+        <h2 class="ask-title" id="ask-title">Results down, and not sure why?</h2>
+        <p>Tell me what changed, and what you were measuring before it did.</p>
+        <a class="btn btn-primary" data-mail-user="hello" data-mail-domain="georgekanaroglou.com">hello at georgekanaroglou.com</a>
+      </section>
       <section class="post-refs" aria-labelledby="refs-title"><h2 id="refs-title">References</h2><ol><li>F1DB. (2026). <em>F1DB: Open source Formula 1 database</em> (Version 2026.23.0) [Data set]. GitHub. <a href="https://github.com/f1db/f1db">https://github.com/f1db/f1db</a></li><li>Formula 1. (2026, December 14). <em>Ferrari announce shock resignation of Vasseur as team principal</em>. <a href="https://www.formula1.com/en/latest/article/ferrari-announce-shock-resignation-of-vasseur-as-team-principal.6sDbGd3CnEIpptINL4jMUw">https://www.formula1.com/en/latest/article/ferrari-announce-shock-resignation-of-vasseur-as-team-principal.6sDbGd3CnEIpptINL4jMUw</a></li><li>Grusky, O. (1963). Managerial succession and organizational effectiveness. <em>American Journal of Sociology</em>, <em>69</em>(1), 21–31. <a href="https://doi.org/10.1086/223507">https://doi.org/10.1086/223507</a></li><li>Hughes, M., Hughes, P., Mellahi, K., &amp; Guermat, C. (2010). Short-term versus long-term impact of managers: Evidence from the football industry. <em>British Journal of Management</em>, <em>21</em>(2), 571–589. <a href="https://doi.org/10.1111/j.1467-8551.2009.00668.x">https://doi.org/10.1111/j.1467-8551.2009.00668.x</a></li><li>Huson, M. R., Malatesta, P. H., &amp; Parrino, R. (2004). Managerial succession and firm performance. <em>Journal of Financial Economics</em>, <em>74</em>(2), 237–275. <a href="https://doi.org/10.1016/j.jfineco.2003.08.002">https://doi.org/10.1016/j.jfineco.2003.08.002</a></li><li>Meindl, J. R., Ehrlich, S. B., &amp; Dukerich, J. M. (1985). The romance of leadership. <em>Administrative Science Quarterly</em>, <em>30</em>(1), 78–102. <a href="https://doi.org/10.2307/2392813">https://doi.org/10.2307/2392813</a></li><li>Rowe, W. G., Cannella, A. A., Jr., Rankin, D., &amp; Gorman, D. (2005). Leader succession and organizational performance: Integrating the common-sense, ritual scapegoating, and vicious-circle succession theories. <em>The Leadership Quarterly</em>, <em>16</em>(2), 197–219. <a href="https://doi.org/10.1016/j.leaqua.2005.01.001">https://doi.org/10.1016/j.leaqua.2005.01.001</a></li><li>Sylt, C. (2020, June 21). <em>The real driving force behind F1 teams</em>. Forbes. <a href="https://www.forbes.com/sites/csylt/2020/06/21/the-real-driving-force-behind-f1-teams/">https://www.forbes.com/sites/csylt/2020/06/21/the-real-driving-force-behind-f1-teams/</a></li><li>van Ours, J. C. (2026). Outcome bias in managerial decisions. <em>Journal of Economic Psychology</em>, <em>112</em>, Article 102872. <a href="https://doi.org/10.1016/j.joep.2025.102872">https://doi.org/10.1016/j.joep.2025.102872</a></li><li>van Ours, J. C., &amp; van Tuijl, M. A. (2016). In-season head-coach dismissals and the performance of professional football teams. <em>Economic Inquiry</em>, <em>54</em>(1), 591–604. <a href="https://doi.org/10.1111/ecin.12280">https://doi.org/10.1111/ecin.12280</a></li></ol></section>
       <nav class="post-more" aria-labelledby="more-title">
         <h2 id="more-title">More articles</h2>
-        <ul><li><a href="/articles/familiarity-and-risk.html">Does familiarity make us blind to risk?</a></li><li><a href="/articles/podcast-loyalty.html">Why we’re all listening.</a></li><li><a href="/articles/analogue-comeback.html">The comeback of analogue technology.</a></li></ul>
+        <ul><li><a href="/articles/analogue-comeback.html">The comeback of analogue technology.</a></li><li><a href="/articles/podcast-loyalty.html">Why we’re all listening.</a></li><li><a href="/articles/familiarity-and-risk.html">Does familiarity make us blind to risk?</a></li></ul>
         <a class="post-back" href="/#work">See my selected work</a>
       </nav>
     </article>
-    <aside class="side" aria-label="More articles and work"><div class="side-block"><p class="side-title"><a href="/#articles">Articles</a></p><ul><li><a href="/articles/sacking-the-boss.html" aria-current="page">Does sacking the boss make the car faster?</a></li><li><a href="/articles/analogue-comeback.html">The comeback of analogue technology</a></li><li><a href="/articles/podcast-loyalty.html">Why we’re all listening</a></li><li><a href="/articles/familiarity-and-risk.html">Does familiarity make us blind to risk?</a></li></ul></div><div class="side-block"><p class="side-title"><a href="/#work">Selected work</a></p><p class="side-type">Client work</p><ul><li><a href="/work/social-pulse.html">Social Pulse</a></li><li><a href="/work/cartier.html">Cartier campaign measurement</a></li></ul><p class="side-type">Brand</p><ul><li><a href="/work/jaguar.html">Jaguar rebrand</a></li><li><a href="/work/royal-grand.html">Luxury hotel brand</a></li></ul><p class="side-type">Digital marketing</p><ul><li><a href="/work/google-ads.html">Google Ads growth</a></li><li><a href="/work/keywords.html">Search ad budget</a></li><li><a href="/work/testing.html">Testing what works</a></li></ul><p class="side-type">Customer research and forecasting</p><ul><li><a href="/work/lumibank.html">Banking app launch</a></li><li><a href="/work/halo.html">AI gadget forecast</a></li></ul><p class="side-type">Pricing</p><ul><li><a href="/work/clickassist.html">AI chat tool pricing</a></li><li><a href="/work/blanket.html">Smart blanket line-up</a></li></ul></div></aside>
+    <aside class="side" aria-label="More articles and work"><nav class="toc toc-wide side-block" aria-label="On this page"><p class="side-title">On this page</p><ol><li><a href="#blame-looks-for-a-face">Blame looks for a face</a></li><li><a href="#the-teams-that-stayed-put-recovered-too">The teams that stayed put recovered too</a></li><li><a href="#results-seem-to-count-more-than-speed">Results seem to count more than speed</a></li><li><a href="#the-right-boss-can-still-transform-a-team">The right boss can still transform a team</a></li><li><a href="#why-any-change-can-feel-like-it-worked">Why any change can feel like it worked</a></li><li><a href="#what-this-means-for-companies">What this means for companies</a></li><li><a href="#so-does-sacking-the-boss-make-the-car-faster">So, does sacking the boss make the car faster?</a></li><li><a href="#food-for-thought">Food for thought</a></li><li><a href="#refs-title">References</a></li></ol></nav><div class="side-block"><p class="side-title"><a href="/#articles">Articles</a></p><ul><li><a href="/articles/sacking-the-boss.html" aria-current="page">Does sacking the boss make the car faster?</a></li><li><a href="/articles/analogue-comeback.html">The comeback of analogue technology</a></li><li><a href="/articles/podcast-loyalty.html">Why we’re all listening</a></li><li><a href="/articles/familiarity-and-risk.html">Does familiarity make us blind to risk?</a></li></ul></div><div class="side-block"><p class="side-title"><a href="/#work">Selected work</a></p><p class="side-type">Client work</p><ul><li><a href="/work/social-pulse.html">Social Pulse</a></li><li><a href="/work/cartier.html">Cartier campaign measurement</a></li></ul><p class="side-type">Brand</p><ul><li><a href="/work/jaguar.html">Jaguar rebrand</a></li><li><a href="/work/royal-grand.html">Luxury hotel brand</a></li></ul><p class="side-type">Digital marketing</p><ul><li><a href="/work/google-ads.html">Google Ads growth</a></li><li><a href="/work/keywords.html">Search ad budget</a></li><li><a href="/work/testing.html">Testing what works</a></li></ul><p class="side-type">Customer research and forecasting</p><ul><li><a href="/work/lumibank.html">Banking app launch</a></li><li><a href="/work/halo.html">AI gadget forecast</a></li></ul><p class="side-type">Pricing</p><ul><li><a href="/work/clickassist.html">AI chat tool pricing</a></li><li><a href="/work/blanket.html">Smart blanket line-up</a></li></ul></div></aside>
   </div>
+<div class="note term-note" id="term-range95" popover><p class="note-title">95% range</p><p>The range of values that fit the data. If it includes zero, there may be no effect at all.</p></div>
+<div class="note term-note" id="term-pvalue" popover><p class="note-title">p-value</p><p>How often a result at least this big would turn up by chance if there were no real effect. 0.05 means about 1 time in 20.</p></div>
 </main>
 
 <footer>
@@ -1273,49 +1377,6 @@ document.querySelectorAll("[data-mail-user]").forEach(function (a) {
 })();
 </script>
 <script>
-/* The Nu-Brutalism cursor. It follows the pointer exactly, with no lag, so it never feels slippery.
-   Over the card it says what will happen: "Turn over", or "Spin" while you drag. */
-(function () {
-  if (!window.matchMedia || !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) return;
-  var c = document.createElement("div");
-  c.className = "cursor is-out"; c.setAttribute("aria-hidden", "true");
-  var TURN = "Turn over", BACK = "Turn back", SPIN = "Spin";
-  c.innerHTML = '<span class="cursor-label"><svg class="cursor-icon" viewBox="0 0 24 24" focusable="false"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v5h-5"/></svg><span class="cursor-text"></span></span>';
-  document.body.appendChild(c);
-  document.documentElement.classList.add("has-cursor");
-  var text = c.querySelector(".cursor-text"), x = -100, y = -100, down = false, frame = 0, target = null;
-  function paint() {
-    frame = 0;
-    c.style.transform = "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%)" + (down ? " scale(.88)" : "");
-  }
-  function mode() {
-    var scene = target && target.closest && target.closest(".card-scene");
-    var card = scene && scene.querySelector(".card");
-    var onBackControl = target && target.closest && target.closest(".card-back a, .card-back button");
-    var dragging = scene && scene.classList.contains("is-dragging");
-    var onCard = scene && card && !card.classList.contains("is-flipped") && !onBackControl;
-    var isLink = !!(target && target.closest && target.closest("a[href], button, [role='button'], label"));
-    var inTile = !scene && !isLink && target && target.closest && target.closest(".opening-head, .opening-copy, .contact-copy, .contact-card-cell");
-    var tileCard = inTile && (inTile.closest(".opening, .contact") || document).querySelector(".card");
-    var tileBack = tileCard && tileCard.classList.contains("is-flipped");
-    c.classList.toggle("is-card", !!(onCard || dragging || inTile));
-    c.classList.toggle("is-drag", !!dragging);
-    text.textContent = dragging ? SPIN : (tileBack ? BACK : TURN);
-    c.classList.toggle("is-link", !onCard && !dragging && !inTile && isLink);
-  }
-  addEventListener("pointermove", function (e) {
-    if (e.pointerType !== "mouse") return;
-    x = e.clientX; y = e.clientY; target = e.target;
-    c.classList.remove("is-out"); mode();
-    if (!frame) frame = requestAnimationFrame(paint);
-  }, { passive: true });
-  addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") { down = true; paint(); } });
-  addEventListener("pointerup", function () { down = false; mode(); paint(); });
-  document.addEventListener("mouseleave", function () { c.classList.add("is-out"); });
-  document.addEventListener("click", function () { setTimeout(mode, 0); });   // the card may have just turned
-})();
-</script>
-<script>
 /* Selected work: click a project to see the question, what I did and the result. One open at a time. */
 (function () {
   var items = [].slice.call(document.querySelectorAll(".work-item"));
@@ -1368,6 +1429,170 @@ addEventListener("pagereveal", function (e) {
   img.addEventListener("load", done, { once: true });
   img.addEventListener("error", done, { once: true });
 });
+</script>
+<script>
+/* On this page: marks the section you are reading, and closes the small-screen list once you pick a section.
+   The list itself is written by build.js from the page's headings, so it works without this script. */
+(function () {
+  var links = [].slice.call(document.querySelectorAll(".toc a"));
+  if (!links.length) return;
+  var heads = [].slice.call(document.querySelectorAll(".post-body h2[id], .post-refs h2[id]"));
+  var now = null, frame = 0;
+  function mark() {
+    frame = 0;
+    var line = innerHeight * 0.3, at = null;
+    heads.forEach(function (h) { if (h.getBoundingClientRect().top <= line) at = h; });
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) at = heads[heads.length - 1];
+    var id = at ? at.id : null;
+    if (id === now) return;
+    now = id;
+    links.forEach(function (a) {
+      if (a.getAttribute("href") === "#" + id) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+    });
+  }
+  addEventListener("scroll", function () { if (!frame) frame = requestAnimationFrame(mark); }, { passive: true });
+  addEventListener("resize", mark);
+  mark();
+  var box = document.querySelector(".toc-small details");
+  if (box) box.addEventListener("click", function (e) { if (e.target.closest("a")) box.open = false; });
+})();
+</script>
+<script>
+/* Figures open full size on the same page. Each figure is a plain link to its image, so without this script,
+   or with Ctrl or Cmd held, it still opens in a new tab. */
+(function () {
+  var links = [].slice.call(document.querySelectorAll(".post figure > a[href$='.webp']"));
+  if (!links.length || !window.HTMLDialogElement) return;
+  var d = document.createElement("dialog");
+  d.className = "fig-dialog"; d.setAttribute("aria-label", "Figure, full size");
+  d.innerHTML = '<div class="fig-top"><p class="fig-caption"></p><button type="button" class="fig-close">Close</button></div>' +
+    '<div class="fig-scroll" tabindex="0" role="region" aria-label="Figure"><img alt=""></div>';
+  document.body.appendChild(d);
+  var img = d.querySelector("img"), cap = d.querySelector(".fig-caption"), scroll = d.querySelector(".fig-scroll");
+  links.forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+      var small = a.querySelector("img"), text = a.parentNode.querySelector("figcaption");
+      e.preventDefault();
+      img.src = a.href; img.alt = small.alt;
+      img.width = small.getAttribute("width"); img.height = small.getAttribute("height");
+      img.style.setProperty("--w", img.width + "px"); img.style.setProperty("--ratio", img.width / img.height);
+      cap.textContent = text ? text.textContent : "";
+      d.showModal();
+      scroll.scrollTo(0, 0);
+    });
+  });
+  // Close: the button, Escape, or a click outside the figure
+  d.addEventListener("click", function (e) { if (e.target === d || e.target.closest(".fig-close")) d.close(); });
+})();
+</script>
+<script>
+/* Two kinds of note in the text, both placed next to the words they belong to.
+   Terms: a button opens a short definition (the browser does the opening and closing, see build.js).
+   Sources: resting on a source link, or tabbing to it, shows the reference it points to. The details are read from the
+   page's own reference list, so there is nothing to keep in step. On a touch screen the first tap shows the reference,
+   with a link to open it. A link that is not in the list works as a normal link. */
+(function () {
+  var GAP = 8, EDGE = 12;
+  // Puts a note under a line of text, or above it when there is no room below
+  function place(note, line, x) {
+    var w = note.offsetWidth, h = note.offsetHeight, page = document.documentElement.clientWidth;
+    var top = document.querySelector(".top"), head = top ? top.getBoundingClientRect().bottom : 0;
+    var left = Math.max(EDGE, Math.min(x, page - w - EDGE));
+    var below = line.bottom + GAP + h <= innerHeight, above = line.top - GAP - h >= head;
+    note.style.left = left + scrollX + "px";
+    note.style.top = (below || !above ? line.bottom + GAP : line.top - GAP - h) + scrollY + "px";
+  }
+
+  // ---------- Terms ----------
+  [].forEach.call(document.querySelectorAll(".term"), function (b) {
+    var note = document.getElementById(b.getAttribute("popovertarget"));
+    if (!note || !note.showPopover) return;
+    note.addEventListener("beforetoggle", function (e) { if (e.newState === "open") note.classList.add("is-placing"); });
+    note.addEventListener("toggle", function (e) {
+      if (e.newState !== "open") return;
+      var r = b.getBoundingClientRect();
+      place(note, r, r.left); note.classList.remove("is-placing");
+    });
+  });
+
+  // ---------- Sources ----------
+  // The same paper can be linked in more than one way, so papers are matched by DOI and everything else by address
+  function key(url) {
+    var u = decodeURIComponent(url).toLowerCase(), doi = u.match(/10\.\d{4,}\/[^?#]+/);
+    return doi ? doi[0].replace(/\/$/, "") : u.replace(/^https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "").replace(/\/$/, "");
+  }
+  var refs = {}, list = document.querySelectorAll(".post-refs li");
+  [].forEach.call(list, function (li) {
+    var a = li.querySelector("a[href^='http']"); if (!a) return;
+    var copy = li.cloneNode(true); copy.removeChild(copy.querySelector("a[href^='http']"));
+    var m = copy.innerHTML.trim().match(/^([\s\S]*?) \((\d{4}[^)]*|n\.d\.)\)\. ([\s\S]*)$/);
+    if (!m) return;
+    // A title is either plain text followed by the journal in italics, or itself in italics (books, web pages)
+    var t = m[3].match(/^<em>([\s\S]*?)<\/em>\.?\s*([\s\S]*)$/) || m[3].match(/^([\s\S]*?[.?!])\s*(<em>[\s\S]*)$/) || [0, m[3], ""];
+    refs[key(a.href)] = { who: m[1], year: m[2], title: t[1].replace(/\.$/, ""), where: t[2].trim() };
+  });
+  if (!Object.keys(refs).length) return;
+
+  var card = document.createElement("div");
+  card.className = "note source-note"; card.id = "source-note"; card.hidden = true;
+  document.body.appendChild(card);
+  var on = null, openTimer, closeTimer, touchAt = -1e4, lastX = 0, lastY = 0;
+
+  function show(a, x, y, touch) {
+    clearTimeout(openTimer); clearTimeout(closeTimer);
+    var r = refs[key(a.href)]; if (!r) return;
+    if (on && on !== a) on.removeAttribute("aria-describedby");
+    on = a;
+    card.innerHTML = '<p class="note-title">' + r.title + "</p><p>" + r.who + " (" + r.year + ")</p>" +
+      (r.where ? '<p class="note-where">' + r.where + "</p>" : "") +
+      (touch ? '<a class="note-open" href="' + a.getAttribute("href").replace(/"/g, "&quot;") + '">Open the source</a>' : "");
+    card.hidden = false;
+    a.setAttribute("aria-describedby", "source-note");
+    // A link can run over several lines: use the line the pointer is on
+    var lines = [].slice.call(a.getClientRects()), line = lines[0];
+    if (y != null) lines.forEach(function (l) { if (y >= l.top - 2 && y <= l.bottom + 2) line = l; });
+    place(card, line, x != null ? x - 24 : line.left);
+    if (touch) card.querySelector(".note-open").focus({ preventScroll: true });
+  }
+  function hide(back) {
+    clearTimeout(openTimer); clearTimeout(closeTimer);
+    if (!on) return;
+    var a = on; on = null;
+    a.removeAttribute("aria-describedby");
+    if (back && card.contains(document.activeElement)) a.focus({ preventScroll: true });
+    card.hidden = true;
+  }
+  function hideSoon() { clearTimeout(openTimer); clearTimeout(closeTimer); closeTimer = setTimeout(hide, 180); }
+
+  [].forEach.call(document.querySelectorAll(".post-body a[href^='http']"), function (a) {
+    if (!refs[key(a.href)]) return;
+    a.addEventListener("pointerenter", function (e) {
+      if (e.pointerType !== "mouse") return;
+      clearTimeout(closeTimer); clearTimeout(openTimer);
+      if (on === a) return;
+      openTimer = setTimeout(function () { show(a, lastX, lastY); }, on ? 120 : 350);   // a short rest first, so reading past a link shows nothing
+    });
+    a.addEventListener("pointermove", function (e) { lastX = e.clientX; lastY = e.clientY; });
+    a.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hideSoon(); });
+    a.addEventListener("focus", function () { if (a.matches(":focus-visible") && performance.now() - touchAt > 1000) show(a); });
+    a.addEventListener("blur", function () { if (!card.contains(document.activeElement)) hideSoon(); });
+    a.addEventListener("click", function (e) {
+      if (performance.now() - touchAt > 1000) return;   // mouse and keyboard: the link opens as usual
+      e.preventDefault();
+      show(a, e.clientX, e.clientY, true);
+    });
+  });
+  card.addEventListener("pointerenter", function () { clearTimeout(closeTimer); });
+  card.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hideSoon(); });
+  card.addEventListener("focusout", function () { setTimeout(function () { if (on && !card.contains(document.activeElement)) hideSoon(); }, 0); });
+  document.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "touch" || e.pointerType === "pen") touchAt = performance.now();
+    if (on && !card.contains(e.target) && e.target.closest("a") !== on) hide();
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(true); });
+  addEventListener("resize", function () { hide(); });
+})();
 </script>
 <script>
 /* Back: returns to where you came from on this site (keeping your place), otherwise to the section this page belongs to */
